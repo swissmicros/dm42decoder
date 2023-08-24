@@ -1,0 +1,76 @@
+body {
+  font-family: Arial;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  background-color: #efefef;
+  align-items: center;
+}
+.main {
+  padding: 3rem;
+}
+/* Style the tab */
+.tab {
+  overflow: hidden;
+  border: 1px solid #ccc;
+  background-color: #f1f1f1;
+}
+
+/* Style the buttons inside the tab */
+.tab button {
+  background-color: inherit;
+  float: left;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 14px 16px;
+  transition: 0.3s;
+  font-size: 17px;
+}
+
+/* Change background color of buttons on hover */
+.tab button:hover {
+  background-color: #ddd;
+}
+
+/* Create an active/current tablink class */
+.tab button.active {
+  background-color: #ccc;
+}
+
+/* Style the tab content */
+.tabcontent {
+  display: none;
+  padding: 1rem 2rem;
+  border: 1px solid #ccc;
+  border-top: none;
+}
+
+/* table */
+.col1 {
+  width: 50%;
+}
+.col2 {
+  width: 30%;
+}
+.listing {
+  width: 100%;
+  height: 480px;
+  overflow-y: scroll;
+  overflow-x: scroll;
+  resize: none;
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 14px;
+  font-weight: normal;
+}
+.font-12 {
+  font-size: 12px;
+}
+.actionheader {
+	padding: 6px;
+	background-color: #ccc;
+  margin-bottom: 10px;
+}
+
