@@ -7,15 +7,21 @@
     <title>decoder</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-gH2yIJqKdNHPEq0n4Mqa/HGKIhSkIHeL5AyhkYV8i59U5AR6csBvApHHNl/vI1Bx" crossorigin="anonymous" />
-    <link rel="stylesheet" href="./assets/css/style.css" />
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-A3rJD856KowSb7dwlZdYEkO39Gagi7vIsF0jrRAoQmDKKtQBHUuLZ9AsSv4jD4Xa"
         crossorigin="anonymous"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
+    <!-- custom css -->
+    <link rel="stylesheet" href="./assets/css/style.css" />
     <!-- custom js -->
-    <script src="./assets/js/tabs.js"></script>
+    <script src="./assets/js/dm42/tabs.js"></script>
+    <script src="./assets/js/dm42/dm42.js"></script>
+    <script src="./assets/js/dm42/upload.js"></script>
+    <script src="./assets/js/dm42/encoder.js"></script>
+    <script src="./assets/js/dm42/decoder.js"></script>
+
 </head>
 
 <body>
@@ -49,13 +55,13 @@
                 <tbody>
                     <tr>
                         <td class="col1" scope="row">
-                            <textarea spellcheck="false" class="listing"></textarea>
+                            <textarea spellcheck="false" class="listing" id="dm42listing"></textarea>
                         </td>
                         <td class="col2">
                             <textarea spellcheck="false" class="listing" readonly></textarea>
                         </td>
                         <td class="col3">
-                            <textarea spellcheck="false" class="listing"></textarea>
+                            <textarea spellcheck="false" class="listing" id="dm42code"></textarea>
                         </td>
                     </tr>
                 </tbody>
@@ -65,8 +71,7 @@
                         <td class="d-flex justify-content-center gap-3">
                             <div class="d-flex justify-content-center align-items-center gap-2">
                                 <input type="checkbox" id="translatecomments" role="button" />
-                                <label for="translatecomments" class="font-12" role="button">Translate
-                                    comments</label>
+                                <label for="translatecomments" class="font-12" role="button">Translate comments</label>
                                 <input type="checkbox" id="greedycomment" role="button" />
                                 <label for="greedycomment" class="font-12" role="button">Greedy comments</label>
                             </div>
@@ -89,7 +94,7 @@
                         </td>
                     </tr>
                     <tr>
-                        <td colspan="2" id="statusmessage">Status: OK</td>
+                        <td colspan="2" id="statusmessage">Status: <span id="statusText"></span></td>
                     </tr>
                 </tfoot>
             </table>
@@ -97,23 +102,35 @@
                 <tbody>
                     <tr>
                         <td>
-                            <div class="actionheader">Upload and decode <strong> .raw </strong> file:</div>
-                            <p class="instructions font-12">Select a <strong> .raw </strong> file to upload from your computer.
-                                It will be decoded and the corresponding
-                                listing displayed above.</p>
-                            <form class="" enctype="multipart/form-data" method="POST">
-                                <input type="hidden" name="MAX_FILE_SIZE" value="10000">
-                                <input name="rawfile" type="file" style="width: 100%; margin-bottom: 12px;">
-                                <button type="submit" class="btn btn-primary">Upload...</button>
-                            </form>
+                            <div class="actionheader">
+                                Upload and decode <strong> .raw </strong> file:
+                            </div>
+                            <p class="instructions font-12">
+                                Select a <strong> .raw </strong> file to upload from your
+                                computer. It will be decoded and the corresponding listing
+                                displayed above.
+                            </p>
+                            <div>
+                                <input type="hidden" name="MAX_FILE_SIZE" value="10000" />
+                                <input name="rawfile" type="file" id="rawfile" class="w-100 mb-2" />
+                                <button class="btn btn-primary" id="upload">
+                                    Upload...
+                                </button>
+                            </div>
+                            <div id="fileContent"></div>
                         </td>
                         <td>
-                            <div class="actionheader">Encode and download <strong> .raw </strong> file:</div>
-                            <p class="instructions font-12">Click on the <strong>Encode</strong> button to encode
-                                your program and then download it as a <strong> .raw </strong> file by clicking on the
-                                <strong>Download</strong> button.
+                            <div class="actionheader">
+                                Encode and download <strong> .raw </strong> file:
+                            </div>
+                            <p class="instructions font-12">
+                                Click on the <strong>Encode</strong> button to encode your
+                                program and then download it as a <strong> .raw </strong> file
+                                by clicking on the <strong>Download</strong> button.
                             </p>
-                            <button type="button" id="downloadbutton" class="btn btn-primary">Download</button>
+                            <button type="button" id="downloadbutton" class="btn btn-primary">
+                                Download
+                            </button>
                         </td>
                     </tr>
                 </tbody>
@@ -122,21 +139,47 @@
 
         <div id="Instructions" class="tabcontent">
             <h3>Instructions</h3>
-            
         </div>
 
         <div id="Version History" class="tabcontent">
             <h3>Version History</h3>
             <ul>
-                <li><b>20201001</b> &minus; Moved to a server hosting all the decoder/encoders</li>
-                <li><b>20190828</b> &minus; Added support for decoding of synthetics in .raw data</li>
-                <li><b>20190827</b> &minus; Fixed separation and listing of multiple prgms in a RAW file and added XROM a,b support</li>
-                <li><b>20190629</b> &minus; Added support for LSTO local variables and for YMD date mode</li>
-                <li><b>20180218</b> &minus; Bugfix: Allow numbers not to be null-terminated in .raw files and allow leading zero to be omitted</li>
-                <li><b>20180112</b> &minus; Bugfix: jQuery-UI altered the font in the listing textareas. Fixed</li>
-                <li><b>20180106</b> &minus; Bugfix: encoder automatically translates typographical quotes, added tabs on decoder page</li>
-                <li><b>20170709</b> &minus; Added ability to comment code and program counter column, improved scrolling synchronisation</li>
-                <li><b>20170707</b> &minus; Bugfix: final END no longer contributes to code length</li>
+                <li>
+                    <b>20201001</b> &minus; Moved to a server hosting all the
+                    decoder/encoders
+                </li>
+                <li>
+                    <b>20190828</b> &minus; Added support for decoding of synthetics in
+                    .raw data
+                </li>
+                <li>
+                    <b>20190827</b> &minus; Fixed separation and listing of multiple
+                    prgms in a RAW file and added XROM a,b support
+                </li>
+                <li>
+                    <b>20190629</b> &minus; Added support for LSTO local variables and
+                    for YMD date mode
+                </li>
+                <li>
+                    <b>20180218</b> &minus; Bugfix: Allow numbers not to be
+                    null-terminated in .raw files and allow leading zero to be omitted
+                </li>
+                <li>
+                    <b>20180112</b> &minus; Bugfix: jQuery-UI altered the font in the
+                    listing textareas. Fixed
+                </li>
+                <li>
+                    <b>20180106</b> &minus; Bugfix: encoder automatically translates
+                    typographical quotes, added tabs on decoder page
+                </li>
+                <li>
+                    <b>20170709</b> &minus; Added ability to comment code and program
+                    counter column, improved scrolling synchronisation
+                </li>
+                <li>
+                    <b>20170707</b> &minus; Bugfix: final END no longer contributes to
+                    code length
+                </li>
                 <li><b>20170705</b> &minus; Initial release</li>
             </ul>
         </div>
@@ -145,6 +188,19 @@
 </body>
 <script>
     document.getElementById("defaultOpen").click();
+   
+    var statusTextElement = document.getElementById("statusText");
+
+    if (status.success) {
+        statusTextElement.textContent = "OK";
+    } else {
+        var errorMsgSpan = document.createElement("span");
+        errorMsgSpan.className = "errormsg";
+        errorMsgSpan.textContent = status.error;
+        statusTextElement.appendChild(errorMsgSpan);
+    }
+
+
 </script>
 
 </html>
