@@ -40,7 +40,9 @@ function upload_file() {
             reader.onload = function (event) {
                 const byteArray = new Uint8Array(event.target.result);
                 var result = bin2hex(byteArray);
-                console.log("result", result) //upload file
+                const listingText = result["listing"].join("\n");
+                $('#dm42listing').val(listingText);
+                console.log(listingText)
             };
             reader.readAsArrayBuffer(fileInput.files[0]);
         } else {

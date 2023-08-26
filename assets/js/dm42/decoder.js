@@ -69,6 +69,8 @@ function decodeHex(hexData) {//1
 }
 
 function __decodeHex(hexData) {
+    var bytesInPrgm = 0;
+
     if (hexData.length % 2 !== 0) {//1
         var retVal = {
             success: false,
@@ -111,12 +113,10 @@ function __decodeHex(hexData) {
         var pc = [];
         let lastIntroLine = 0;
         let hadPrevious = false;
-        let bytesInPrgm = 0;
         let prgmLine = 1;
         var retVal
 
         while (programCounter < programLength) {
-            console.log(programCounter + " A " + programLength)
             if (hadEND) {
                 if (hadPrevious) {
                     hex.push('');
@@ -138,10 +138,13 @@ function __decodeHex(hexData) {
             }
 
             var oldPC = programCounter;
-            let bytesUsed;
+            let bytesUsed = { "bytesUsed": 0 };
             var instruction = decodeInstruction(bytesUsed);
             program.push(instruction);
-            let bytesInPrgm_temp = bytesInPrgm.toString(16).padStart(4, '0');
+
+
+            let bytesInPrgm_temp = bytesInPrgm.toString(16).toUpperCase();
+
             pc.push(bytesInPrgm_temp);
             hex.push(rawHex.substring(oldPC << 1, bytesUsed << 1));
             var spacer;
@@ -151,14 +154,14 @@ function __decodeHex(hexData) {
                 spacer = ' ';
             }
             // const spacer = isLblInstruction ? '→' : ' ';
-            listing.push(`${prgmLine.toString().padStart(2, '0')}${spacer}${instruction}`);
+            listing.push(`${(prgmLine++).toString().padStart(2, '0')}${spacer}${instruction}`);
 
             if (instruction === 'END') {
                 listing[lastIntroLine] = `00 { ${bytesInPrgm}-Byte Prgm }`;
                 hadEND = true;
                 bytesInPrgm = 0;
             } else {
-                bytesInPrgm += bytesUsed;
+                bytesInPrgm += bytesUsed.bytesUsed;
             }
         }
 
@@ -177,11 +180,9 @@ function __decodeHex(hexData) {
             error: error.message
         };
     }
-    console.log("retval", retVal)
     return retVal;
 }
 
-// function hex2bin(n) { if (!checkHex(n)) return 0; return parseInt(n, 16).toString(2) }
 function hex2bin(hex) {//1
     var bytes = [], str;
     for (let i = 0; i < hex.length - 1; i += 2) {
@@ -198,7 +199,7 @@ function decodeInstruction(bytesUsed) {
     var instruction = "";
     var thisByte = 0;
     var thisHex = "";
-    bytesUsed = 0;
+    bytesUsed.bytesUsed = 0;
 
     thisByte = peekByte();
     thisHex = peekHex();
@@ -232,7 +233,7 @@ function decodeInstruction(bytesUsed) {
         bombOut(`Invalid instruction code '${thisHex}'`, 0);
     }
 
-    bytesUsed = programCounter - startPC;
+    bytesUsed.bytesUsed = programCounter - startPC;
 
     return instruction;
 }
@@ -287,7 +288,7 @@ function decodeNumber() {
 function decodeSingleByte() {
     var byte = popByte();
     if (byte === 0x00) return "NULL";
-    if (byte < 0x10) return `LBL ${byte - 1}`;
+    if (byte < 0x10) return `LBL ${(byte - 1).toString().padStart(2, '0')}`;
     if (byte < 0x1d) return decodeNumber(byte);
     if (byte < 0x30) return `RCL ${byte & 0x0f}`;
     if (byte < 0x40) return `STO ${byte & 0x0f}`;
@@ -534,7 +535,7 @@ function decodeASSIGN(strLength) {
     if (key > 0x11) {
         bombOut("Invalid TO param");
     }
-    result += ' TO ' + (key + 1).toString().padStart(2, '0');
+    result += ' TO ' + (key.toString().padStart(2, '0') + 1);
     return result;
 }
 
@@ -628,8 +629,9 @@ function decodeTargetByte(byte, allowLocal = false, digits = 2) {
             default: {
                 // let formatString = `%%0${digits}d`;
                 // target += sprintf(formatString, byte);
-                const formatString = `%0${digits}d`;
-                target += formatString.replace('%d', byte);
+                // const formatString = `%0${digits}d`;
+                // target += formatString.replace('%d', byte);
+                target += byte.toString().padStart(digits, ' ')
             }
         }
     }
