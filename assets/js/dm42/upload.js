@@ -10,7 +10,11 @@ var status = {
 
 
 $(document).ready(function () {
-    $("#upload").click(upload_file);
+    // $("#upload").click(upload_file);
+    var uploadButton = document.getElementById("upload");
+
+    // Attach a click event handler function
+    uploadButton.addEventListener("click", upload_file);
 });
 
 function upload_file() {
@@ -35,7 +39,8 @@ function upload_file() {
 
             reader.onload = function (event) {
                 const byteArray = new Uint8Array(event.target.result);
-                bin2hex(byteArray); //upload file
+                var result = bin2hex(byteArray);
+                console.log("result", result) //upload file
             };
             reader.readAsArrayBuffer(fileInput.files[0]);
         } else {
