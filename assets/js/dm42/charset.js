@@ -92,7 +92,7 @@ function char(code) {
     if (code < 0x20) {
         return String.fromCodePoint(controlChars[code]);
     } else {
-        return String.fromCodePoint(replaceChar(code));
+        return String.fromCodePoint(replaceChar(code).charCodeAt(0));
     }
 }
 

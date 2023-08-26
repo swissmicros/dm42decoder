@@ -48,7 +48,7 @@ function bin2hex(binaryData) {//1
         const byte = binaryData[i];
         hexString += hexChars[(byte >> 4) & 0x0f] + hexChars[byte & 0x0f];
     }
-    decodeHex(hexString);
+    return decodeHex(hexString);
 }
 
 function decodeHex(hexData) {//1
@@ -100,7 +100,7 @@ function __decodeHex(hexData) {
 
     programLength = hexData.length >> 1;
     rawHex = hexData;
-    programCounter = 0;
+    programCounter = 0
     // let retVal = {"success":"", "error":"", "program":"", "listing": "", "hex": "", "pc": "", "bytesUsed":""};
 
     try {
@@ -113,8 +113,10 @@ function __decodeHex(hexData) {
         let hadPrevious = false;
         let bytesInPrgm = 0;
         let prgmLine = 1;
+        var retVal
 
         while (programCounter < programLength) {
+            console.log(programCounter + " A " + programLength)
             if (hadEND) {
                 if (hadPrevious) {
                     hex.push('');
@@ -136,26 +138,20 @@ function __decodeHex(hexData) {
             }
 
             var oldPC = programCounter;
-            console.log('oldPC', oldPC)
             let bytesUsed;
             var instruction = decodeInstruction(bytesUsed);
             program.push(instruction);
-
             let bytesInPrgm_temp = bytesInPrgm.toString(16).padStart(4, '0');
             pc.push(bytesInPrgm_temp);
             hex.push(rawHex.substring(oldPC << 1, bytesUsed << 1));
-
             var spacer;
             if (instruction.length > 4 && instruction.substring(0, 4) === 'LBL ') {
                 spacer = char(HP42_LBLARROW); // Assuming HP42_LBLARROW is a constant
             } else {
                 spacer = ' ';
             }
-
             // const spacer = isLblInstruction ? '→' : ' ';
-            listing.push(
-                `${prgmLine.toString().padStart(2, '0')}${spacer}${instruction}`
-            );
+            listing.push(`${prgmLine.toString().padStart(2, '0')}${spacer}${instruction}`);
 
             if (instruction === 'END') {
                 listing[lastIntroLine] = `00 { ${bytesInPrgm}-Byte Prgm }`;
@@ -166,7 +162,7 @@ function __decodeHex(hexData) {
             }
         }
 
-        var retVal = {
+        retVal = {
             error: '',
             success: true,
             program: program,
@@ -176,11 +172,12 @@ function __decodeHex(hexData) {
             bytesUsed: programLength
         };
     } catch (error) {
-        var retVal = {
+        retVal = {
             success: false,
             error: error.message
         };
     }
+    console.log("retval", retVal)
     return retVal;
 }
 
@@ -205,7 +202,6 @@ function decodeInstruction(bytesUsed) {
 
     thisByte = peekByte();
     thisHex = peekHex();
-
     if (thisByte <= 0x1c) {
         instruction = decodeSingleByte();
     } else if (thisByte == 0x1d) {
@@ -237,7 +233,6 @@ function decodeInstruction(bytesUsed) {
     }
 
     bytesUsed = programCounter - startPC;
-    console.log("2222222222222222222222", bytesUsed)
 
     return instruction;
 }
@@ -501,7 +496,7 @@ function decodeText() {
             case 0xed: return 'LSTO' + decodeTargetByte(popByte());
             case 0xee: return 'INPUT' + decodeTargetByte(popByte());
             case 0xef: return 'EDITN' + decodeTargetByte(popByte());
-            case 0xf0: return 'CLP ' + readStringLiteral(strLength); 
+            case 0xf0: return 'CLP ' + readStringLiteral(strLength);
             case 0xf7: {
                 let result;
                 let size = 256 * popByte();
@@ -586,7 +581,7 @@ function decode2Byte() {
         case 0xac: return 'FS?' + decodeTargetByte(addressByte);
         case 0xad: return 'FC?' + decodeTargetByte(addressByte);
         case 0xce: return 'X<>' + decodeTargetByte(addressByte);
-        case 0xcf: return 'LBL' + decodeTargetByte(addressByte, TRUE);
+        case 0xcf: return 'LBL' + decodeTargetByte(addressByte, true);
     }
 }
 
@@ -631,8 +626,10 @@ function decodeTargetByte(byte, allowLocal = false, digits = 2) {
                 target += 'ST L';
                 break;
             default: {
-                let formatString = `%%0${digits}d`;
-                target += sprintf(formatString, byte);
+                // let formatString = `%%0${digits}d`;
+                // target += sprintf(formatString, byte);
+                const formatString = `%0${digits}d`;
+                target += formatString.replace('%d', byte);
             }
         }
     }
