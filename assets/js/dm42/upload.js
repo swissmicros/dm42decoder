@@ -41,8 +41,10 @@ function upload_file() {
                 const byteArray = new Uint8Array(event.target.result);
                 var result = bin2hex(byteArray);
                 const listingText = result["listing"].join("\n");
+
                 $('#dm42listing').val(listingText);
-                console.log(listingText)
+                $('#dm42pc').val(result["pc"].join("\n"));
+                $('#dm42code').val(result["hex"].join("\n"));
             };
             reader.readAsArrayBuffer(fileInput.files[0]);
         } else {

@@ -131,7 +131,7 @@ function __decodeHex(hexData) {
                 listing.push('00 { 0-Byte Prgm }');
                 program.push('');
                 pc.push('');
-                hex.push('');
+                hex.push(' ');
                 hadEND = false;
                 bytesInPrgm = 0;
                 prgmLine = 1;
@@ -142,11 +142,13 @@ function __decodeHex(hexData) {
             var instruction = decodeInstruction(bytesUsed);
             program.push(instruction);
 
-
-            let bytesInPrgm_temp = bytesInPrgm.toString(16).toUpperCase();
-
+            let bytesInPrgm_temp = bytesInPrgm.toString(16).padStart(4, '0').toUpperCase();
             pc.push(bytesInPrgm_temp);
-            hex.push(rawHex.substring(oldPC << 1, bytesUsed << 1));
+            // console.log(rawHex.length)
+            // console.log(oldPC << 1, bytesUsed.bytesUsed << 1, rawHex.substring(oldPC << 1, bytesUsed.bytesUsed << 1))
+            let hex_temp = rawHex.substring(oldPC << 1, (oldPC << 1) + (bytesUsed.bytesUsed << 1));
+            hex.push(hex_temp);
+            hex_temp = ""
             var spacer;
             if (instruction.length > 4 && instruction.substring(0, 4) === 'LBL ') {
                 spacer = char(HP42_LBLARROW); // Assuming HP42_LBLARROW is a constant
