@@ -38,7 +38,12 @@ var rawHex = "";
 var programCounter;
 var programLength;
 
-
+function decodeWithComments(lines, rawhex) {
+    this.rawData = hexToBinary(rawhex);
+    this.rawHex = rawhex.toUpperCase();
+    this.programLength = rawhex.length >> 1;
+    this.programCounter = 0;
+}
 
 function bin2hex(binaryData) {//1
     const hexChars = '0123456789abcdef';

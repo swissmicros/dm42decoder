@@ -1,7 +1,21 @@
 var lastScrolled;
 var scrollSpeed = 100;
 
+var status_val = {
+  "error": "",
+  "success": true,
+  "program": [],
+  "listing": [],
+  "": [],
+  "pc": [],
+  "bytesUsed": 0
+};
+
 $(document).ready(function () {
+  // upload 
+  var uploadButton = document.getElementById("upload");
+  uploadButton.addEventListener("click", upload_file);
+
   $("textarea.listing").css({
     "font-family": "monospace",
     "font-size": "13px",
@@ -131,6 +145,7 @@ function failDecode(rx) {
 }
 
 function encodeProgram() {
+  var encoded;
   ignoreChanges();
   var toPost = {
     program: $("#dm42listing").val(),
@@ -138,7 +153,23 @@ function encodeProgram() {
     translatecomments: $("#translatecomments").prop("checked"),
   };
   var postData = JSON.stringify(toPost);
-  $.post(document.location.href, postData, prgEncoded).fail(failDecode);
+  console.log('clicked button', postData)
+
+  // $.post(document.location.href, postData, prgEncoded).fail(failDecode);
+  if (postData === null) {
+    status_val["success"] = false;
+    status_val["error"] = 'Could not decode data sent to encoder/decoder';
+  } else {
+    if (postData.hasOwnProperty('hex')) {
+      status_val = bin2hex(postData.hex);
+    } else if(postData.hasOwnProperty('program')) {
+      const greedy = postData.hasOwnProperty('greedycomments') ? (postData['greedycomments'] !== false) : false;
+      const translate = postData.hasOwnProperty('translatecomments') ? (postData['translatecomments'] !== false) : false;
+      encoded = encodeProgram_v(postData['program'], greedy, translate);
+      
+    }
+  }
+
 }
 
 function clearStatus() {
@@ -161,4 +192,35 @@ function prgEncoded(rx) {
   var pc = rx.pc.join("\n");
   $("#dm42pc").val(pc);
   watchChanges();
+}
+
+// upload
+function upload_file() {
+  var fileInput = $('#rawfile')[0];
+  var fileContentElement = $('#fileContent');
+  var uploadedFileName = fileInput.files[0].name;
+
+  if (fileInput.files && fileInput.files[0]) {
+    if (uploadedFileName.endsWith('.raw')) {
+      status_val['success'] = true;
+      const reader = new FileReader();
+
+      reader.onload = function (event) {
+        const byteArray = new Uint8Array(event.target.result);
+        var result = bin2hex(byteArray);
+        const listingText = result["listing"].join("\n");
+
+        $('#dm42listing').val(listingText);
+        $('#dm42pc').val(result["pc"].join("\n"));
+        $('#dm42code').val(result["hex"].join("\n"));
+      };
+      reader.readAsArrayBuffer(fileInput.files[0]);
+    } else {
+      status_val['success'] = false;
+      status_val['error'] = "The file uploaded was not a .raw file";
+      console.log("wrong raw file loaded")
+    }
+  } else {
+    fileContentElement.text('No file selected');
+  }
 }
