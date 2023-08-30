@@ -1,3 +1,9 @@
+tt {
+	padding: 0 2px;
+	background-color: #eee;
+	border: 1px solid #999;
+}
+
 body {
   font-family: Arial;
 }
@@ -171,3 +177,33 @@ body {
   background-color: #f5f6f5;
   width: 100%;
 }
+
+
+table.equivalents thead {
+	font-size: 14px;
+	color: white;
+	background-color: black;
+	text-align: center;
+}
+
+table.equivalents thead th {
+	font-weight: normal;
+	padding-left: 16px;
+	padding-right: 16px;
+  border-width: 2px;
+  border-color: white;
+}
+
+table.equivalents tbody td {
+	font-size: 14px;
+	font-family: monospace;
+	padding-left: 4px;
+	padding-right: 6px;
+	line-height: 16px;
+}
+
+table.equivalents tbody tr:nth-child(even) {
+	background-color: #eee;
+}
+
+

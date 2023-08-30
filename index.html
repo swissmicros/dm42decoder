@@ -35,17 +35,17 @@
     </div>
     <div id="myAlert">
         <div class="myAlert-text-icon">
-          <div class="myAlert-message">
-            Listing copied
-        </div>
-        <button class="close" onclick="hideAlert()">
-          <i class='bx bx-x'></i>
-        </button>
+            <div class="myAlert-message">
+                Listing copied
+            </div>
+            <button class="close" onclick="hideAlert()">
+                <i class='bx bx-x'></i>
+            </button>
         </div>
         <div id="myAlertProgress">
-          <div id="myAlertBar"></div>
+            <div id="myAlertBar"></div>
         </div>
-      </div>    
+    </div>
     <div class="main">
         <div class="tab">
             <button class="tablinks" onclick="openCity(event, 'Encoder/Decoder');" id="defaultOpen">
@@ -64,7 +64,8 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th scope="col1">DM42 Listing: <a class="hdrlink" id="copylink" href="#" role="button" onclick="showAlert()">(copy to
+                        <th scope="col1">DM42 Listing: <a class="hdrlink" id="copylink" href="#" role="button"
+                                onclick="showAlert()">(copy to
                                 clipboard)</a></th>
                         <th scope="col2">PC:</th>
                         <th scope="col3">Hex Code:</th>
@@ -156,7 +157,297 @@
         </div>
 
         <div id="Instructions" class="tabcontent">
-            <h3>Instructions</h3>
+            <div class="actionheader">
+                A few notes on program input:
+            </div>
+
+            <p>
+                Please note that you do not have to prefix a program that you enter with a line such as:<br><br>
+                <tt>00 { nn-Byte Prgm }</tt><br><br>
+                Nor do you have to enter line numbers. Both of these will be added automatically when you
+                click on the &quot;Encode&nbsp;&raquo;&quot; or &quot;&laquo;&nbsp;Decode&quot; button provided
+                there are no errors in your program or hex data.
+            </p>
+
+            <p>
+                Comments can be entered either on their own on lines or after DM42 instructions. An '@' sign and
+                anything following it will be considered as a comment and not contribute to the encoded raw data.
+                There is, however, some scope for ambiguity when an '@' sign appears inside a string, program
+                name or variable name. Take the following example:<br><br>
+                <tt>01 &quot;1&quot; @ &quot;1&quot; or &quot;2&quot;</tt><br><br>
+                Does this represent the string <tt>1&quot; @ &quot;1&quot; or &quot;2</tt> or does
+                it represent the string <tt>1</tt> followed by the comment <tt>@ &quot;1&quot; or
+                    &quot;2&quot;</tt>?
+            </p>
+
+            <p>
+                This is where the &quot;Greedy comments&quot; checkbox comes in. If it is checked, then the
+                parser will attempt to match as much of the program line as possible to a comment and the above
+                line will be interpreted as the string <tt>1</tt> followed by the comment
+                <tt>@ &quot;1&quot; or &quot;2&quot;</tt>. If, on the other hand, the checkbox is <u>un</u>checked then
+                the parser will try and match as much of the line as possible to actual program instructions,
+                meaning that the above example will be interpreted as the string
+                <tt>1&quot; @ &quot;1&quot; or &quot;2</tt>.
+            </p>
+
+            <p>
+                Special sequences such as <tt>\GS</tt> (see below) in comments can be translated to their Unicode
+                equivalents if the &quot;Translate comments&quot; checkbox is checked. Eg. if this is the case then
+                the line:<br><br><tt>01 SQRT @ calculate \v/X</tt><br><br>...will be translated to:<br><br>
+                <tt>01 SQRT @ calculate √X</tt>
+            </p>
+
+            <p>
+                Many of the characters used in HP-42S/DM42 programs cannot be entered directly with a keyboard.
+                In order to help with this, we provide several special &quot;codes&quot; that you can use and
+                there are also easy-to-type mnemonics for instructions that use them. This encoder also accepts
+                HP-41 style instructions, eg. you can type <tt>ST/&nbsp;10</tt> instead of <tt>STO&#x00f7;&nbsp;10</tt>
+                or <tt>RCL&nbsp;T</tt> instead of <tt>RCL&nbsp;ST&nbsp;T</tt>.
+            </p>
+
+            <p>
+                The table below shows what equivalent instructions you can use and also gives the HP-41 equivalent that
+                you can use if there is one. If you do use an HP-41 equivalent, it will subsequently be
+                &quot;translated&quot;
+                back to the HP-42S version in the final listing.
+            </p>
+            <table class="equivalents">
+                <thead>
+                    <tr>
+                        <th rowspan="2">In order to get:</th>
+                        <th colspan="2">You can type:</th>
+                    </tr>
+                    <tr>
+                        <th>HP-42S/DM42 style</th>
+                        <th>HP-41 style</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>R&uarr;</td>
+                        <td>R^</td>
+                        <td>&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td>R&darr;</td>
+                        <td>R\v or Rv</td>
+                        <td>RDN</td>
+                    </tr>
+                    <tr>
+                        <td>ENTER</td>
+                        <td>&nbsp;</td>
+                        <td>ENTER^</td>
+                    </tr>
+                    <tr>
+                        <td>Σ+, Σ-, CLΣ, PRΣ, ΣREG, ΣREG?</td>
+                        <td>\GS+, \GS-, CL\GS, \GSREG, \GSREG?<br>SUM+, SUM-, CLSUM, PRSUM, SUMREG, SUMREG?</td>
+                        <td>&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td>X≠0?, X≤0?, X≥0?</td>
+                        <td>X#0?, X&lt;=0?, X&gt;=0?</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>├&quot;string&quot; (append to alpha)</td>
+                        <td>|-&quot;string&quot;</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>&rarr;POL, &rarr;REC</td>
+                        <td>\-&gt;POL, \-&gt;REC</td>
+                        <td>R-P, P-R</td>
+                    </tr>
+                    <tr>
+                        <td>&rarr;DEG, &rarr;RAD</td>
+                        <td>\-&gt;DEG, \-&gt;RAD</td>
+                        <td>R-D, D-R</td>
+                    </tr>
+                    <tr>
+                        <td>&rarr;OCT, &rarr;DEC</td>
+                        <td>\-&gt;OCT, \-&gt;DEC</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>+/-</td>
+                        <td></td>
+                        <td>CHS</td>
+                    </tr>
+                    <tr>
+                        <td>N!</td>
+                        <td></td>
+                        <td>FACT</td>
+                    </tr>
+                    <tr>
+                        <td>IP, FP</td>
+                        <td></td>
+                        <td>INT, FRC</td>
+                    </tr>
+                    <tr>
+                        <td>&rarr;HMS, &rarr;HR</td>
+                        <td>\-&gt;HMS, \-&gt;HR</td>
+                        <td>HMS, HR</td>
+                    </tr>
+                    <tr>
+                        <td>×, ÷</td>
+                        <td>x, /</td>
+                        <td>*, /</td>
+                    </tr>
+                    <tr>
+                        <td>STO+, STO-</td>
+                        <td></td>
+                        <td>ST+, ST-</td>
+                    <tr>
+                        <td>STO×, STO÷</td>
+                        <td>STO*, STO/</td>
+                        <td>ST*, ST/</td>
+                    </tr>
+                    <tr>
+                        <td>STO ST Y, STO IND ST Y</td>
+                        <td></td>
+                        <td>STO Y, STO IND Y</td>
+                        </td>
+                </tbody>
+            </table>
+
+            <p>
+                You will also need similar codes to type the special characters in strings, labels and variable names:
+            </p>
+
+            <table class="equivalents">
+                <thead>
+                    <tr>
+                        <th>In order to get:</th>
+                        <th>You type (case-sensitive!):</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>÷</td>
+                        <td>\:-</td>
+                    </tr>
+                    <tr>
+                        <td>×</td>
+                        <td>\x</td>
+                    </tr>
+                    <tr>
+                        <td>√</td>
+                        <td>\v/</td>
+                    </tr>
+                    <tr>
+                        <td>∫</td>
+                        <td>\S</td>
+                    </tr>
+                    <tr>
+                        <td>▒</td>
+                        <td>\FUZ</td>
+                    </tr>
+                    <tr>
+                        <td>Σ</td>
+                        <td>\GS</td>
+                    </tr>
+                    <tr>
+                        <td>▸</td>
+                        <td>\|></td>
+                    </tr>
+                    <tr>
+                        <td>π</td>
+                        <td>\PI</td>
+                    </tr>
+                    <tr>
+                        <td>¿</td>
+                        <td>\?</td>
+                    </tr>
+                    <tr>
+                        <td>≤</td>
+                        <td>\&lt;=</td>
+                    </tr>
+                    <tr>
+                        <td>line feed</td>
+                        <td>[LF]</td>
+                    </tr>
+                    <tr>
+                        <td>≥</td>
+                        <td>\&gt;=</td>
+                    </tr>
+                    <tr>
+                        <td>≠</td>
+                        <td>\#</td>
+                    </tr>
+                    <tr>
+                        <td>↵</td>
+                        <td>\&lt;/</td>
+                    </tr>
+                    <tr>
+                        <td>&darr;</td>
+                        <td>\v</td>
+                    </tr>
+                    <tr>
+                        <td>&rarr;</td>
+                        <td>\-&gt;</td>
+                    </tr>
+                    <tr>
+                        <td>&larr;</td>
+                        <td>\&lt;-</td>
+                    </tr>
+                    <tr>
+                        <td>£</td>
+                        <td>\PND</td>
+                    </tr>
+                    <tr>
+                        <td>μ</td>
+                        <td>\m</td>
+                    </tr>
+                    <tr>
+                        <td>&deg;</td>
+                        <td>\o</td>
+                    </tr>
+                    <tr>
+                        <td>Å</td>
+                        <td>\Ao</td>
+                    </tr>
+                    <tr>
+                        <td>Ñ</td>
+                        <td>\N~</td>
+                    </tr>
+                    <tr>
+                        <td>Ä</td>
+                        <td>\A"</td>
+                    </tr>
+                    <tr>
+                        <td>∡</td>
+                        <td>\&lt;\</td>
+                    </tr>
+                    <tr>
+                        <td>ᴇ</td>
+                        <td>\E</td>
+                    </tr>
+                    <tr>
+                        <td>Æ</td>
+                        <td>\AE</td>
+                    </tr>
+                    <tr>
+                        <td>…</td>
+                        <td>\...</td>
+                    </tr>
+                    <tr>
+                        <td>Escape character</td>
+                        <td>[ESC]</td>
+                    </tr>
+                    <tr>
+                        <td>Ö</td>
+                        <td>\O"</td>
+                    </tr>
+                    <tr>
+                        <td>Ü</td>
+                        <td>\U"</td>
+                    </tr>
+                    <tr>
+                        <td>•</td>
+                        <td>\.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         <div id="Version History" class="tabcontent">
