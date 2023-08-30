@@ -69,8 +69,8 @@ body {
   font-size: 12px;
 }
 .actionheader {
-	padding: 6px;
-	background-color: #ccc;
+  padding: 6px;
+  background-color: #ccc;
   margin-bottom: 10px;
 }
 
@@ -78,3 +78,96 @@ body {
   width: 10%;
 }
 
+.hdrlink {
+  font-size: 14px;
+  color: black;
+  text-decoration: none;
+}
+
+.hdrlink:hover {
+  color: black;
+  /* text-decoration: underline; */
+}
+
+.alert_custom {
+  margin-top: 2rem;
+  float: right;
+  position: absolute;
+  display: block;
+}
+
+/* alert */
+#myAlert {
+  visibility: hidden;
+  position: fixed;
+  color: white;
+  border-radius: 10px;
+  top: 0;
+  right: 0;
+  transform: translate(-15px, 15px);
+  background: #7fd628;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.myAlert-text-icon {
+  align-items: stretch;
+  box-shadow: 0 1px 1px rgb(10 10 10 / 10%);
+  display: flex;
+  max-width: 250px;
+}
+.myAlert-message {
+  align-items: center;
+  display: flex;
+  flex-grow: 1;
+  font-weight: 500;
+  padding: 15px 25px;
+}
+.close {
+  -moz-appearance: none;
+  -webkit-appearance: none;
+  appearance: none;
+  background: 0 0;
+  border: none;
+  color: currentColor;
+  font-family: inherit;
+  font-size: 1em;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem 1rem;
+}
+#myAlert.show {
+  visibility: visible;
+}
+
+#myAlert.show {
+  animation: show 0.5s forwards;
+}
+
+@keyframes show {
+  0% {
+    transform: translate(-15px, 15px) scale(0);
+  }
+  50% {
+    transform: translate(-15px, 15px) scale(1.2);
+  }
+  70% {
+    transform: translate(-15px, 15px) scale(0.9);
+  }
+  100% {
+    transform: translate(-15px, 15px) scale(1);
+  }
+}
+
+#myAlertBar {
+  height: 2px;
+  background-color: #ddd;
+  color: white;
+}
+#myAlertProgress {
+  background-color: #f5f6f5;
+  width: 100%;
+}

@@ -23,6 +23,8 @@
     <script src="./assets/js/dm42/charset.js"></script>
     <script src="./assets/js/dm42/dminitdata.js"></script>
     <script src="./assets/js/dm42/dmopcodes.js"></script>
+    <script src="./assets/js/dm42/alert.js"></script>
+
 
 </head>
 
@@ -31,6 +33,19 @@
         <h2 class="ps-5 m-0">DM42 Programming tool</h2>
         <img src="./assets/img/logo.svg" class="w-10 me-5" />
     </div>
+    <div id="myAlert">
+        <div class="myAlert-text-icon">
+          <div class="myAlert-message">
+            Listing copied
+        </div>
+        <button class="close" onclick="hideAlert()">
+          <i class='bx bx-x'></i>
+        </button>
+        </div>
+        <div id="myAlertProgress">
+          <div id="myAlertBar"></div>
+        </div>
+      </div>    
     <div class="main">
         <div class="tab">
             <button class="tablinks" onclick="openCity(event, 'Encoder/Decoder');" id="defaultOpen">
@@ -49,7 +64,8 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th scope="col1">DM42 Listing: (copy to clipboard)</th>
+                        <th scope="col1">DM42 Listing: <a class="hdrlink" id="copylink" href="#" role="button" onclick="showAlert()">(copy to
+                                clipboard)</a></th>
                         <th scope="col2">PC:</th>
                         <th scope="col3">Hex Code:</th>
                     </tr>

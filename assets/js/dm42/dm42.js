@@ -39,11 +39,10 @@ $(document).ready(function () {
   watchScroll();
   watchChanges();
 });
-
 function copyLink() {
   $("#dm42listing").select();
   document.execCommand("copy");
-  alert("Listing copied to clipboard");
+  // alert("Listing copied to clipboard");
 }
 
 function watchScroll() {
