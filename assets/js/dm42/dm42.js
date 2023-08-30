@@ -164,7 +164,9 @@ function encodeProgram() {
     encoded = encodeProgram_v(parsedData['program'], greedy, translate);
     if (encoded['success']) {
       status_val = decodeWithComments(encoded['lines'], encoded['rawhex']);
-      console.log("status_val: " + status_val.pc +"=="+ status_val.hex)
+      console.log("status_val: " + status_val.pc + "==" + status_val.hex)
+      let listingText = status_val["listing"].join("\n");
+      $('#dm42listing').val(listingText);
       $('#dm42pc').val(status_val["pc"].join("\n"));
       $('#dm42code').val(status_val["hex"].join("\n"));
     } else {

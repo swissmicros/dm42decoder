@@ -93,7 +93,7 @@ function decodeWithComments(lines, rawhex) {
             var instruction = decodeInstruction(bytesUsed);
             console.log("instruction: " + instruction)
             program.push(instruction);
-            pc.push(bytesInPrgm.toString(16).toUpperCase());
+            pc.push(bytesInPrgm.toString(16).padStart(4, '0'));
             hex.push(thisLine.hex);
             if (instruction.length > 4 && instruction.substring(0, 4) == 'LBL ') {
                 var spacer = String.fromCharCode(HP42_LBLARROW);
