@@ -27,14 +27,14 @@ const HP42_MEM_OP_MULTIPLY = 3;
 const HP42_MEM_OP_DIVIDE = 4;
 const HP42_END = 'C0000D';
 
-var line;
+var line = 0;
 
-function encodeProgram(prog, greedyComments = false, translateComments = false) {
+function encodeProgram_v(prog, greedyComments = false, translateComments = false) {
     let lfDelimited = prog.replace(/\r/g, "\n").replace(/\r\n/g, "\n");
     let useThis = lfDelimited.replace(/“/g, '"').replace(/”/g, '"').replace(/„/g, '"').replace(/‟/g, '"');
     let progLines = useThis.split("\n");
-    line = 0;
     let success = true;
+    line = 0;
     let error = "";
     let totalBytes = 0;
     let returned = {};
@@ -42,14 +42,15 @@ function encodeProgram(prog, greedyComments = false, translateComments = false) 
     let rawHex = '';
 
     try {
-        progLines.forEach(function (line) {
+        progLines.forEach(function (progLine) {
             line++;
-            var output = encodeLine(line, greedyComments, translateComments);
+            var output = encodeLine(progLine, greedyComments, translateComments);
             var thisLine = {};
             thisLine['hex'] = output['hex'];
             thisLine['comment'] = output['comment'];
             thisLine['pc'] = totalBytes.toString(16).toUpperCase().padStart(4, '0');
             returned['lines'].push(thisLine);
+            console.log("returned",returned)
             totalBytes += output['bytes'];
             rawHex += output['hex'];
         });
@@ -83,11 +84,11 @@ function encodeProgram(prog, greedyComments = false, translateComments = false) 
 }
 
 function encodeLine(l, greedyComments, translateComments) {
-    let returned = {};
+    let returned = new Object();
     let comment = null;
-    let atPos = l.indexOf('@');
-    var hex;
-    if (atPos === -1) {
+    var atPos = l.indexOf('@');
+    let hex;
+    if (atPos === -1) {//1
         hex = encodeLineEx(l);
     } else {
         let quotePos = l.indexOf('"');
@@ -118,7 +119,7 @@ function encodeLine(l, greedyComments, translateComments) {
                 }
             }
             if (!validSyntaxFound) {
-                bombOut("Could not parse '" + $l + "'");
+                bombOut_e("Could not parse '" + $l + "'");
             }
         }
     }
@@ -129,6 +130,7 @@ function encodeLine(l, greedyComments, translateComments) {
 }
 
 function encodeLineEx(l) {
+
     l = l.trim();
     if (l === '') return '';
 
@@ -141,11 +143,20 @@ function encodeLineEx(l) {
     let tail4 = l.substring(4);
     let head5 = u.substring(0, 5);
     let tail5 = l.substring(5);
-    let hex;
-    if (encodeLBL(l, hex)) return hex;
-    if (u === 'END' || u === '.END.') return HP42_END;
-    if (encodeBranch(l, hex)) return hex;
-    if (encodeMemOp(l, hex)) return hex;
+    var hex = { "hex": "" };
+
+    if (encodeLBL(l, hex)) {
+        return hex.hex;
+    }
+    if (u === 'END' || u === '.END.') {
+        return HP42_END; //1   
+    }
+    if (encodeBranch(l, hex)) {
+        return hex.hex;
+    }
+    if (encodeMemOp(l, hex)) {
+        return hex.hex;
+    }
     if (l === '+') return '40';
     if (l === '-') return '41';
     if (l === 'x' || l === '×' || l === '*' || l === 'X') return '42';
@@ -240,20 +251,20 @@ function encodeLineEx(l) {
     /* Last ditch attempt, is it an XROM statement? */
     if (encodeXROM(l, hex)) return hex;
 
-    bombOut("Invalid instruction '" + l + "'");
+    bombOut_e("Invalid instruction '" + l + "'");
 }
 
-function encodeLBL(line, hex) {
+function encodeLBL(line, hex) { //1
     if (/^lbl\s+([^\\s].*)$/.test(line)) {
         var cmd = line.match(/^lbl\s+([^\\s].*)$/);
         let type, lengthByte;
         var data = encodeTarget(cmd[1], HP42_LABEL, type, lengthByte);
         if (type & HP42_NAME_RETURNED) {
-            hex = 'C000' + lengthByte.toString(16).toUpperCase() + data;
+            hex.hex = 'C000' + lengthByte.toString(16).toUpperCase() + data;
         } else if ((type && HP42_0099_RETURNED) && (data < 15)) {
-            hex = (data + 1).toString(16).toUpperCase();
+            hex.hex = (data + 1).toString(16).toUpperCase();
         } else {
-            hex = 'CF' + data.toString(16).toUpperCase();
+            hex.hex = 'CF' + data.toString(16).toUpperCase();
         }
         return true;
     } else {
@@ -270,46 +281,49 @@ function encodeBranch(line, hex) {
         if (type & HP42_NAME_RETURNED) {
             if (indirect) {
                 var opcode = (op == 'GTO') ? 'AE' : 'AF';
-                hex = lengthByte.toString(16).toUpperCase() + opcode + data;
+                hex.hex = lengthByte.toString(16).toUpperCase() + opcode + data;
             } else {
                 var opcode = (op == 'GTO') ? '1D' : '1E';
-                hex = opcode + (lengthByte - 1).toString(16).toUpperCase() + data;
+                hex.hex = opcode + (lengthByte - 1).toString(16).toUpperCase() + data;
             }
         } else if ((op == 'GTO') && (data < 15)) {
             var opcode = 0xb1 + data;
-            hex = opcode.toString(16).toUpperCase() + '00';
+            hex.hex = opcode.toString(16).toUpperCase() + '00';
         } else if (data >= 0x80) {
             if (op == 'GTO') data &= 0x7f;
-            hex = 'AE' + data.toString(16).toUpperCase();
+            hex.hex = 'AE' + data.toString(16).toUpperCase();
         } else if (op == 'XEQ') {
-            hex = 'E000' + data.toString(16).toUpperCase();
+            hex.hex = 'E000' + data.toString(16).toUpperCase();
         } else {
-            hex = 'D000' + data.toString(16).toUpperCase();
+            hex.hex = 'D000' + data.toString(16).toUpperCase();
         }
         return true;
     }
     return false;
 }
 
-function encodeMemOp(line, hex) {
-    if (line.match(/^LSTO\s+([^\\s].*)$/) !== null) {
-        var cmd = line.match(/^LSTO\s+([^\\s].*)$/);
+function encodeMemOp(line_v, hex) {//1
+    let regex = /^(STO?|RCL)([+]|[-]|[x*×]|(\/|÷|\\\\:-))?\s+([^\\s].*)$/i;
+    if (line_v.match(/^LSTO\s+([^\\s].*)$/) !== null) {
+        var cmd = line_v.match(/^LSTO\s+([^\\s].*)$/);
         var data = encodeTarget(cmd[1], HP42_VARIABLE, type, lengthByte);
         var indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
         if (type & HP42_NAME_RETURNED) {
             var base = 0xc7 + (indirect ? 0x08 : 0x00);
-            hex = lengthByte.toString(16).toUpperCase() + base.toString(16).toUpperCase() + data;
+            hex.hex = lengthByte.toString(16).toUpperCase() + base.toString(16).toUpperCase() + data;
+
         } else {
-            hex = 'F2ED' + data.toString(16).toUpperCase();
+            hex.hex = 'F2ED' + data.toString(16).toUpperCase();
         }
         return true;
     }
-    if (mb_eregi('^(STO?|RCL)([+]|[-]|[x*×]|(/|÷|\\\\:-))?\\s+([^\\s].*)$', line, cmd) !== false) {
+    if (line_v.match(regex) !== null) {
+        var cmd = line_v.match(regex);
         var op = cmd[1].toUpperCase();
         var math = cmd[2];
         var target = cmd[4];
-        var data = encodeTarget(target, HP42_STORAGE_TARGET, type, lengthByte);
-        var indirect = ((type & HP42_INDIRECT_RETURNED) != 0);
+        var data = this.encodeTarget(target, HP42_STORAGE_TARGET, type, lengthByte);
+        var indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
         switch (math) {
             case '+':
                 var opMath = HP42_MEM_OP_PLUS;
@@ -330,9 +344,10 @@ function encodeMemOp(line, hex) {
             default:
                 var opMath = HP42_MEM_OP_NONE;
         }
+
         if (type & HP42_NAME_RETURNED) {
             var base = 0x81 + opMath + (indirect ? 0x08 : 0) + ((op == 'RCL') ? 0x10 : 0);
-            hex = (
+            hex.hex = (
                 ("00" + lengthByte.toString(16)).slice(-2) + " " +
                 ("00" + base.toString(16)).slice(-2) + " " +
                 data
@@ -340,50 +355,51 @@ function encodeMemOp(line, hex) {
         } else {
             if ((op == 'RCL') && (opMath != HP42_MEM_OP_NONE)) {
                 var opcode = 0xd0 + opMath;
-                hex = `F2${opcode.toString(16).toUpperCase().padStart(2, '0')} ${data.toString(16).toUpperCase().padStart(2, '0')}`;
+                hex.hex = `F2${opcode.toString(16).toUpperCase().padStart(2, '0')} ${data.toString(16).toUpperCase().padStart(2, '0')}`;
             } else if ((data < 0x10) && (opMath == HP42_MEM_OP_NONE)) {
                 var opcode = 0x20 + data + ((op == 'STO') ? 0x10 : 0);
-                hex = opcode.toString(16).toUpperCase().padStart(2, '0');
+                hex.hex = opcode.toString(16).toUpperCase().padStart(2, '0');
             } else {
                 var opcode = 0x90 + ((op[0] == 'S') ? 1 : 0) + opMath;
-                hex = `${opcode.toString(16).padStart(2, '0').toUpperCase()} ${data.toString(16).padStart(2, '0').toUpperCase()}`;
+                hex.hex = `${opcode.toString(16).padStart(2, '0').toUpperCase()} ${data.toString(16).padStart(2, '0').toUpperCase()}`;
 
             }
         }
         return true;
+    } else {
+        return false;
     }
-    else return false;
 }
 
 function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14) {
     if (target.match(/^(ind\\s+)?("(.*)"|\d\d?|(st\\s+)?([lxyzt])|[A-Ja-e])$/) !== null) {
         var indirect = (parts[1].length > 0);
         if (indirect && ((allowed & HP42_ALL_INDIRECT) === 0)) {
-            bombOut("Indirect target '" + target + "' not allowed");
+            bombOut_e("Indirect target '" + target + "' not allowed");
         }
         if (parts[2][0] === '"') {
             if ((!indirect && !(allowed & HP42_CAN_BE_NAME)) || (indirect && !(allowed & HP42_CAN_BE_IND_NAME))) {
-                bombOut("Cannot use (indirect) variable/label");
+                bombOut_e("Cannot use (indirect) variable/label");
             }
             var hex = encodeStringLiteral(parts[3]);
             if ((hex.length >> 1) > maxStrLen) {
-                bombOut("Name '" + parts[3] + "' too long");
+                bombOut_e("Name '" + parts[3] + "' too long");
             }
             lengthByte = 0xf1 + (hex.length >> 1);
             typeReturned = HP42_NAME_RETURNED | (indirect ? HP42_INDIRECT_RETURNED : 0x00);
             return hex;
         }
         if ((parts[2].length === 1) && (parts[2].charCodeAt(0) >= 0x30) && (parts[2].charCodeAt(0) <= 0x39)) {
-            if (indirect) bombOut("Indirect single digit not allowed");
+            if (indirect) bombOut_e("Indirect single digit not allowed");
             if (!(allowed & HP42_CAN_BE_SINGLE_DIGIT)) {
-                bombOut("Single digit target cannot be used");
+                bombOut_e("Single digit target cannot be used");
             }
             var typeReturned = HP42_SINGLE_DIGIT_RETURNED;
             return parseInt(parts[2]);
         }
         if (/^\d\d$/.test(parts[2])) {
             if ((indirect && !(allowed & HP42_CAN_BE_IND_0099)) | (!indirect && !(allowed & HP42_CAN_BE_0099))) {
-                bombOut("Cannot use (indirect) register/label number");
+                bombOut_e("Cannot use (indirect) register/label number");
             }
             typeReturned = HP42_0099_RETURNED | (indirect ? HP42_INDIRECT_RETURNED : 0x00);
             return parseInt(parts[2]) + (indirect ? 0x80 : 0x00);
@@ -391,7 +407,7 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
         // Nope. Maybe a stack register?
         if (/^(st\s+)?([lxyzt])$/.test(parts[2])) {
             if ((indirect && !(allowed & HP42_CAN_BE_IND_STACK)) || (!indirect && !(allowed & HP42_CAN_BE_STACK))) {
-                bombOut("Cannot use (indirect) stack register");
+                bombOut_e("Cannot use (indirect) stack register");
             }
             switch (register[2].toUpperCase()) {
                 case 'T':
@@ -417,7 +433,7 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             return byte;
         }
         // Must be a local label
-        if (indirect) bombOut("Indirect local label not allowed");
+        if (indirect) bombOut_e("Indirect local label not allowed");
         if (allowed & HP42_CAN_BE_LCLBL) {
             byte = parts[2].charCodeAt(0);
             if (byte >= 0x61)
@@ -425,17 +441,17 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             else
                 byte += 0x25;
         } else {
-            bombOut("Local label is not a valid target");
+            bombOut_e("Local label is not a valid target");
         }
         typeReturned = HP42_LCLBL_RETURNED;
         return byte;
     } else {
-        bombOut("Cannot parse target '" + target + "'");
+        bombOut_e("Cannot parse target '" + target + "'");
     }
 }
 
-function encodeNumber(str) {
-    if (/^[-+]?(\\d*\\.)?\\d+([eEᴇ][+-]?\\d+)?$/.test(str)) {
+function encodeNumber(str) {//1
+    if (/^[-+]?(\d*\.)?\d+([eEᴇ][+-]?\d+)?$/.test(str)) {
         let hex = '';
         while (str.length > 0) {
             let c = str.substring(0, 1);
@@ -452,7 +468,7 @@ function encodeNumber(str) {
         }
         return hex + '00';
     } else {
-        bombOut("Invalid number format");
+        bombOut_e("Invalid number format");
     }
 }
 
@@ -460,7 +476,7 @@ function encodeString(str, append) {
     let hex = encodeStringLiteral(str);
     let chars = hex.length >> 1;
     let maxlength = (append ? 14 : 15);
-    if (chars > maxlength) bombOut(`String "${str}" too long`);
+    if (chars > maxlength) bombOut_e(`String "${str}" too long`);
     if (append) {
         hex = '7F' + hex;
         chars++;
@@ -493,7 +509,7 @@ function encodeMODESmenu(line, hex) {
             hex = 'F3F7' + nbRegs.toString(16).toUpperCase();
             return true;
         } else {
-            bombOut("Invalid number of registers '" + arg + "'");
+            bombOut_e("Invalid number of registers '" + arg + "'");
         }
     }
     if (/^(cpx|real)res$/.test(line)) {
@@ -548,7 +564,7 @@ function encodeDISPmenu(line, hex) {
             }
             else {
                 if (data > 11) {
-                    bombOut("Precision cannot be above 11");
+                    bombOut_e("Precision cannot be above 11");
                 }
                 switch (cmd) {
                     case 'FIX': base = 0xd5; break;
@@ -849,6 +865,7 @@ function encodePROBmenu(l, hex) {
 
 function encodeASSIGN(l, hex) {
     if (/^assign\s+(.+[^\s])\s+to\s+([^\s].*)$/.test(l)) {
+        // mb_ereg('^[-+]?(\\d*\\.)?\\d+([eEᴇ][+-]?\\d+)?$',$str)
         var cmd = l.match(/^assign\s+(.+[^\s])\s+to\s+([^\s].*)$/);
         var data1 = encodeTarget(cmd[1], HP42_CAN_BE_NAME, type1, lengthByte1, 13);
         var data2 = encodeTarget(cmd[2], HP42_CAN_BE_0099, type2, lengthByte2);
@@ -1149,7 +1166,7 @@ function encodeXROM(l, hex) {
     return false;
 }
 
-function bombOut(msg) {
-    var message = msg + " in line " + (line - 1).toString().padStart(2, '0');;
+function bombOut_e(msg) {
+    var message = msg + " in line " + (line - 1).toString().padStart(2, '0');
     throw new Error(message);
 }

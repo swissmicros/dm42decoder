@@ -84,9 +84,9 @@ function backReplaceChar(c) {
     }
 }
 
-function codepoint(cp) {
-    return String.fromCharCode(cp);
-}
+    function codepoint(cp) {
+        return String.fromCharCode(cp);
+    }
 
 function char(code) {
     if (code < 0x20) {

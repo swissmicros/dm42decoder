@@ -153,23 +153,25 @@ function encodeProgram() {
     translatecomments: $("#translatecomments").prop("checked"),
   };
   var postData = JSON.stringify(toPost);
-  console.log('clicked button', postData)
+  const parsedData = JSON.parse(postData);
 
-  // $.post(document.location.href, postData, prgEncoded).fail(failDecode);
-  if (postData === null) {
-    status_val["success"] = false;
-    status_val["error"] = 'Could not decode data sent to encoder/decoder';
-  } else {
-    if (postData.hasOwnProperty('hex')) {
-      status_val = bin2hex(postData.hex);
-    } else if(postData.hasOwnProperty('program')) {
-      const greedy = postData.hasOwnProperty('greedycomments') ? (postData['greedycomments'] !== false) : false;
-      const translate = postData.hasOwnProperty('translatecomments') ? (postData['translatecomments'] !== false) : false;
-      encoded = encodeProgram_v(postData['program'], greedy, translate);
-      
+  if (parsedData.hasOwnProperty('hex')) {
+    status_val = bin2hex(parsedData.hex);
+  }
+  else if (parsedData.hasOwnProperty('program')) {
+    const greedy = parsedData.hasOwnProperty('greedycomments') ? (parsedData['greedycomments'] !== false) : false;
+    const translate = parsedData.hasOwnProperty('translatecomments') ? (parsedData['translatecomments'] !== false) : false;
+    encoded = encodeProgram_v(parsedData['program'], greedy, translate);
+    if (encoded['success']) {
+      status_val = decodeWithComments(encoded['lines'], encoded['rawhex']);
+      console.log("status_val: " + status_val.pc +"=="+ status_val.hex)
+      $('#dm42pc').val(status_val["pc"].join("\n"));
+      $('#dm42code').val(status_val["hex"].join("\n"));
+    } else {
+      status_val['success'] = false;
+      status_val['error'] = encoded['error'];
     }
   }
-
 }
 
 function clearStatus() {
@@ -218,7 +220,6 @@ function upload_file() {
     } else {
       status_val['success'] = false;
       status_val['error'] = "The file uploaded was not a .raw file";
-      console.log("wrong raw file loaded")
     }
   } else {
     fileContentElement.text('No file selected');

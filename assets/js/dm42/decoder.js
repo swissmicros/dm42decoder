@@ -39,10 +39,94 @@ var programCounter;
 var programLength;
 
 function decodeWithComments(lines, rawhex) {
-    this.rawData = hexToBinary(rawhex);
-    this.rawHex = rawhex.toUpperCase();
-    this.programLength = rawhex.length >> 1;
-    this.programCounter = 0;
+    console.log("lines, rawhex",lines, rawhex);
+    rawData = hex2bin(rawhex);
+    console.log("decodeWithComments", rawData)
+
+    rawHex = rawhex.toUpperCase();
+
+    programLength = rawhex.length >> 1;
+    programCounter = 0;
+
+    try {
+        let hadEND = true;
+        let hex = [];
+        let program = [];
+        let listing = [];
+        let pc = [];
+        let lastIntroLine = 0;
+        let hadPrevious = false;
+
+        for (let i = 0; i < lines.length; i++) {
+            let thisLine = lines[i];
+            if (hadEND && (programCounter < programLength)) {
+                if (hadPrevious) {
+                    hex.push('');
+                    pc.push('');
+                    program.push('');
+                    listing.push('');
+                }
+                hadPrevious = true;
+                lastIntroLine = listing.length;
+                listing.push('00 { 0-Byte Prgm }');
+                program.push('');
+                pc.push('');
+                hex.push('');
+                hadEND = false;
+                bytesInPrgm = 0;
+                prgmLine = 1;
+            }
+
+            if (!thisLine.hex.length) {
+                // ...and if there's no comment then skip it
+                if (thisLine.comment === null) continue;
+                // ...but if there is a comment then add it
+                listing.push('@ ' + thisLine.comment);
+                program.push('');
+                pc.push('');
+                hex.push('');
+                continue;
+            }
+            // right, we have an instruction
+            // re-decode it
+            let bytesUsed = { "bytesUsed": 0 };
+            var instruction = decodeInstruction(bytesUsed);
+            console.log("instruction: " + instruction)
+            program.push(instruction);
+            pc.push(bytesInPrgm.toString(16).toUpperCase());
+            hex.push(thisLine.hex);
+            if (instruction.length > 4 && instruction.substring(0, 4) == 'LBL ') {
+                var spacer = String.fromCharCode(HP42_LBLARROW);
+            } else {
+                var spacer = ' ';
+            }
+            var listingLine = prgmLine.toString().padStart(2, '0') + spacer + instruction;
+            if (thisLine.comment !== null) listingLine += ' @' + thisLine.comment;
+            listing.push(listingLine);
+            if (instruction == 'END') {
+                listing[lastIntroLine] = '00 { ' + bytesInPrgm.toString() + '-Byte Prgm }';
+                hadEND = true;
+                bytesInPrgm = 0;
+            } else {
+                bytesInPrgm += bytesUsed.bytesUsed;
+            }
+        }
+        var retVal = {};
+        retVal.error = '';
+        retVal.success = true;
+        retVal.program = program;
+        retVal.listing = listing;
+        retVal.hex = hex;
+        retVal.pc = pc;
+        retVal.bytesUsed = programLength;
+
+    } catch (e) {
+        var retVal = new Object();
+        retVal.success = false;
+        retVal.error = e.message;
+    }
+    console.log("retVal", retVal.pc, retVal.hex)
+    return retVal;
 }
 
 function bin2hex(binaryData) {//1
@@ -50,7 +134,7 @@ function bin2hex(binaryData) {//1
     let hexString = '';
 
     for (let i = 0; i < binaryData.length; i++) {
-        const byte = binaryData[i];
+        let byte = binaryData[i];
         hexString += hexChars[(byte >> 4) & 0x0f] + hexChars[byte & 0x0f];
     }
     return decodeHex(hexString);
@@ -58,7 +142,7 @@ function bin2hex(binaryData) {//1
 
 function decodeHex(hexData) {//1
     if (!hexData) {
-        const retVal = {
+        let retVal = {
             success: false,
             error: "Nothing to decode"
         };
@@ -268,7 +352,7 @@ function checkEnoughData() {
 
 function bombOut(msg, offset = -1) {
     var temp = programCounter + offset;
-    const formattedMsg = `${msg} at PC:${temp.toString(16).padStart(4, '0')}`;
+    let formattedMsg = `${msg} at PC:${temp.toString(16).padStart(4, '0')}`;
     throw new Error(formattedMsg);
 }
 
