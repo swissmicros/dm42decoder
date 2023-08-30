@@ -50,7 +50,6 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
             thisLine['comment'] = output['comment'];
             thisLine['pc'] = totalBytes.toString(16).toUpperCase().padStart(4, '0');
             returned['lines'].push(thisLine);
-            console.log("returned",returned)
             totalBytes += output['bytes'];
             rawHex += output['hex'];
         });

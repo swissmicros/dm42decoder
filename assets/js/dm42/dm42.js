@@ -22,7 +22,7 @@ $(document).ready(function () {
     "line-height": "14px",
   });
   $("#encodebutton").click(encodeProgram);
-  $("#decodebutton").click(decodeHex);
+  $("#decodebutton").click(decodeHex_d);
   $("#copylink").click(copyLink);
   $("#downloadbutton").click(download).attr("disabled", "disabled");
   $("#clearsource").click(function () {
@@ -93,12 +93,31 @@ function failGenerate(rx) {
   console.log(rx);
 }
 
-function decodeHex() {
+function decodeHex_d() {
   // retrieve the hex data
   var hexdata = $("#dm42code").val().replace(/\s/g, "");
   var postData = JSON.stringify({ hex: hexdata });
   ignoreChanges();
-  $.post(document.location.href, postData, hexDecoded).fail(failDecode);
+  let parsedData = JSON.parse(postData);
+
+  if (parsedData.hasOwnProperty('hex')) {
+    status_val = decodeHex(parsedData.hex);
+    console.log("hex",status_val);
+
+    // const greedy = parsedData.hasOwnProperty('greedycomments') ? (parsedData['greedycomments'] !== false) : false;
+    // const translate = parsedData.hasOwnProperty('translatecomments') ? (parsedData['translatecomments'] !== false) : false;
+    // encoded = encodeProgram_v(parsedData['program'], greedy, translate);
+    // if (encoded['success']) {
+    //   status_val = decodeWithComments(encoded['lines'], encoded['rawhex']);
+      let listingText = status_val["listing"].join("\n");
+      $('#dm42listing').val(listingText);
+      $('#dm42pc').val(status_val["pc"].join("\n"));
+      $('#dm42code').val(status_val["hex"].join("\n"));
+    // } else {
+    //   status_val['success'] = false;
+    //   status_val['error'] = encoded['error'];
+    // }
+  }
 }
 
 function ignoreChanges() {
@@ -155,16 +174,12 @@ function encodeProgram() {
   var postData = JSON.stringify(toPost);
   const parsedData = JSON.parse(postData);
 
-  if (parsedData.hasOwnProperty('hex')) {
-    status_val = bin2hex(parsedData.hex);
-  }
-  else if (parsedData.hasOwnProperty('program')) {
+  if (parsedData.hasOwnProperty('program')) {
     const greedy = parsedData.hasOwnProperty('greedycomments') ? (parsedData['greedycomments'] !== false) : false;
     const translate = parsedData.hasOwnProperty('translatecomments') ? (parsedData['translatecomments'] !== false) : false;
     encoded = encodeProgram_v(parsedData['program'], greedy, translate);
     if (encoded['success']) {
       status_val = decodeWithComments(encoded['lines'], encoded['rawhex']);
-      console.log("status_val: " + status_val.pc + "==" + status_val.hex)
       let listingText = status_val["listing"].join("\n");
       $('#dm42listing').val(listingText);
       $('#dm42pc').val(status_val["pc"].join("\n"));

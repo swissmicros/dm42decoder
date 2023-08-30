@@ -39,12 +39,8 @@ var programCounter;
 var programLength;
 
 function decodeWithComments(lines, rawhex) {
-    console.log("lines, rawhex",lines, rawhex);
     rawData = hex2bin(rawhex);
-    console.log("decodeWithComments", rawData)
-
     rawHex = rawhex.toUpperCase();
-
     programLength = rawhex.length >> 1;
     programCounter = 0;
 
@@ -91,7 +87,6 @@ function decodeWithComments(lines, rawhex) {
             // re-decode it
             let bytesUsed = { "bytesUsed": 0 };
             var instruction = decodeInstruction(bytesUsed);
-            console.log("instruction: " + instruction)
             program.push(instruction);
             pc.push(bytesInPrgm.toString(16).padStart(4, '0'));
             hex.push(thisLine.hex);
@@ -125,7 +120,6 @@ function decodeWithComments(lines, rawhex) {
         retVal.success = false;
         retVal.error = e.message;
     }
-    console.log("retVal", retVal.pc, retVal.hex)
     return retVal;
 }
 
@@ -233,8 +227,6 @@ function __decodeHex(hexData) {
 
             let bytesInPrgm_temp = bytesInPrgm.toString(16).padStart(4, '0').toUpperCase();
             pc.push(bytesInPrgm_temp);
-            // console.log(rawHex.length)
-            // console.log(oldPC << 1, bytesUsed.bytesUsed << 1, rawHex.substring(oldPC << 1, bytesUsed.bytesUsed << 1))
             let hex_temp = rawHex.substring(oldPC << 1, (oldPC << 1) + (bytesUsed.bytesUsed << 1));
             hex.push(hex_temp);
             hex_temp = ""
