@@ -48,7 +48,7 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
             var thisLine = {};
             thisLine['hex'] = output['hex'];
             thisLine['comment'] = output['comment'];
-            thisLine['pc'] = totalBytes.toString(16).toUpperCase().padStart(4, '0');
+            thisLine['pc'] = totalBytes.toString(16).padStart(4, '0');
             returned['lines'].push(thisLine);
             totalBytes += output['bytes'];
             rawHex += output['hex'];
@@ -145,6 +145,7 @@ function encodeLineEx(l) {
     var hex = { "hex": "" };
 
     if (encodeLBL(l, hex)) {
+        console.log("encodeLBL:", l)
         return hex.hex;
     }
     if (u === 'END' || u === '.END.') {
@@ -200,70 +201,73 @@ function encodeLineEx(l) {
     /* R/S -- STOP */
     if (u === 'STOP' || u === 'R/S') return '84';
 
-    if (encodeMODESmenu(l, hex)) return hex;
+    if (encodeMODESmenu(l, hex)) return hex.hex;
 
     /* DISP menu */
-    if (encodeDISPmenu(l, hex)) return hex;
+    if (encodeDISPmenu(l, hex)) return hex.hex;
 
     /* CLEAR menu */
-    if (encodeCLEARmenu(l, hex)) return hex;
+    if (encodeCLEARmenu(l, hex)) return hex.hex;
 
     /* HP-41 RTC extensions */
-    if (encodeHP41extensions(l, hex)) return hex;
+    if (encodeHP41extensions(l, hex)) return hex.hex;
 
     /* SOLVER menu */
-    if (encodeSOLVERmenu(l, hex)) return hex;
+    if (encodeSOLVERmenu(l, hex)) return hex.hex;
 
     /* ∫f(x) menu */
-    if (encodeINTEGmenu(l, hex)) return hex;
+    if (encodeINTEGmenu(l, hex)) return hex.hex;
 
     /* MATRIX menu */
-    if (encodeMATRIXmenu(l, hex)) return hex;
+    if (encodeMATRIXmenu(l, hex)) return hex.hex;
 
     /* STAT menu */
-    if (encodeSTATmenu(l, hex)) return hex;
+    if (encodeSTATmenu(l, hex)) return hex.hex;
 
     /* BASE menu */
-    if (encodeBASEmenu(l, hex)) return hex;
+    if (encodeBASEmenu(l, hex)) return hex.hex;
 
     /* CONVERT menu */
-    if (encodeCONVERTmenu(l, hex)) return hex;
+    if (encodeCONVERTmenu(l, hex)) return hex.hex;
 
     /* FLAGS menu */
-    if (encodeFLAGSmenu(l, hex)) return hex;
+    if (encodeFLAGSmenu(l, hex)) return hex.hex;
 
     /* PROB menu */
-    if (encodePROBmenu(l, hex)) return hex;
+    if (encodePROBmenu(l, hex)) {console.log("encodePROBmenu:", hex); return hex.hex};
 
     /* ASSIGN? */
-    if (encodeASSIGN(l, hex)) return hex;
+    if (encodeASSIGN(l, hex)) return hex.hex;
 
     /* PGM.FCN menu */
-    if (encodePGMFCNmenu(l, hex)) return hex;
+    if (encodePGMFCNmenu(l, hex)) return hex.hex;
 
     /* PRINT menu */
-    if (encodePRINTmenu(l, hex)) return hex;
+    if (encodePRINTmenu(l, hex)) return hex.hex;
 
     /* Miscellaneous remaining functions */
-    if (encodeMiscFuncs(l, hex)) return hex;
+    if (encodeMiscFuncs(l, hex)) return hex.hex;
 
     /* Last ditch attempt, is it an XROM statement? */
-    if (encodeXROM(l, hex)) return hex;
+    if (encodeXROM(l, hex)) return hex.hex;
 
     bombOut_e("Invalid instruction '" + l + "'");
 }
 
-function encodeLBL(line, hex) { //1
-    if (/^lbl\s+([^\\s].*)$/.test(line)) {
-        var cmd = line.match(/^lbl\s+([^\\s].*)$/);
-        let type, lengthByte;
-        var data = encodeTarget(cmd[1], HP42_LABEL, type, lengthByte);
+function encodeLBL(line, hex) {
+    console.log("line:", line)
+    const regex = /^lbl\s+([^\s].*)$/;
+    let cmd = line.match(regex);
+    hex.hex = '';
+
+    if (cmd !== null) {
+        let [data, type, lengthByte] = encodeTarget(cmd[1], HP42_LABEL);
         if (type & HP42_NAME_RETURNED) {
-            hex.hex = 'C000' + lengthByte.toString(16).toUpperCase() + data;
-        } else if ((type && HP42_0099_RETURNED) && (data < 15)) {
-            hex.hex = (data + 1).toString(16).toUpperCase();
+            hex.value = `C000${lengthByte.toString(16).padStart(2, '0')}00${data}`;
+        } else if ((type & HP42_0099_RETURNED) && (data < 15)) {
+            hex.value = (data + 1).toString(16).padStart(2, '0');
         } else {
-            hex.hex = 'CF' + data.toString(16).toUpperCase();
+            hex.value = `CF${data.toString(16).padStart(2, '0')}`;
         }
         return true;
     } else {
@@ -496,16 +500,17 @@ function encodeStringLiteral(str, withHeader = false) {
 }
 
 function encodeMODESmenu(line, hex) {
-    if (/^deg$/.test(line)) { hex = '80'; return true; }
-    if (/^rad$/.test(line)) { hex = '81'; return true; }
-    if (/^gr(a)?d$/.test(line)) { hex = '82'; return true; }
-    if (/^rect$/.test(line)) { hex = 'A25A'; return true; }
-    if (/^polar$/.test(line)) { hex = 'A259'; return true; }
+    hex.hex = "";
+    if (/^deg$/.test(line)) { hex.hex = '80'; return true; }
+    if (/^rad$/.test(line)) { hex.hex = '81'; return true; }
+    if (/^gr(a)?d$/.test(line)) { hex.hex = '82'; return true; }
+    if (/^rect$/.test(line)) { hex.hex = 'A25A'; return true; }
+    if (/^polar$/.test(line)) { hex.hex = 'A259'; return true; }
     if (/^size (.+)$/.test(line)) {
         var arg = line.match(/^size (.+)$/)[1];
         if (/^\d{1,4}$/.test(arg)) {
             var nbRegs = parseInt(arg);
-            hex = 'F3F7' + nbRegs.toString(16).toUpperCase();
+            hex.hex = 'F3F7' + nbRegs.toString(16).toUpperCase();
             return true;
         } else {
             bombOut_e("Invalid number of registers '" + arg + "'");
@@ -513,21 +518,22 @@ function encodeMODESmenu(line, hex) {
     }
     if (/^(cpx|real)res$/.test(line)) {
         if (line.match(/^(cpx|real)res$/)[1].toUpperCase() == 'REAL') {
-            hex = 'A26B';
+            hex.hex = 'A26B';
         } else {
-            hex = 'A26A';
+            hex.hex = 'A26A';
         }
         return true;
     }
-    if (/^keyasn$/.test(line)) { hex = 'A263'; return true; }
-    if (/^lclbl$/.test(line)) { hex = 'A264'; return true; }
+    if (/^keyasn$/.test(line)) { hex.hex = 'A263'; return true; }
+    if (/^lclbl$/.test(line)) { hex.hex = 'A264'; return true; }
     return false;
 }
 
 function encodeDISPmenu(line, hex) {
+    hex.hex = "";
     if (/^((fix|sci|eng)\s+(.*)|all)$/.test(line)) {
         if (precision[1].toUpperCase() == 'ALL') {
-            hex = 'A25D';
+            hex.hex = 'A25D';
             return true;
         }
         let cmd = precision[2].toUpperCase();
@@ -541,7 +547,7 @@ function encodeDISPmenu(line, hex) {
                     case 'SCI': opcode = 'DD'; break;
                     default: opcode = 'DE';
                 }
-                hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+                hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
             }
             else {
                 switch (cmd) {
@@ -549,7 +555,7 @@ function encodeDISPmenu(line, hex) {
                     case 'SCI': opcode = '9D'; break;
                     default: opcode = '9E';
                 }
-                hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
+                hex.hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
             }
         }
         else {
@@ -559,7 +565,7 @@ function encodeDISPmenu(line, hex) {
                     case 'SCI': opcode = '9D'; break;
                     default: opcode = '9E';
                 }
-                hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
+                hex.hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
             }
             else {
                 if (data > 11) {
@@ -571,27 +577,28 @@ function encodeDISPmenu(line, hex) {
                     default: base = 0xd7;
                 }
                 base += 0x10 * (data - 10);
-                hex = `F1${base.toString(16).padStart(2, '0')}`;
+                hex.hex = `F1${base.toString(16).padStart(2, '0')}`;
             }
         }
         return true;
     }
     if (line.match(/^rdx([.,])$/) !== null) {
         var regs = line.match(/^rdx([.,])$/);
-        var hex = 'A25' + ((regs[1] == '.') ? 'B' : 'C');
+        hex.hex = 'A25' + ((regs[1] == '.') ? 'B' : 'C');
         return true;
     }
     return false;
 }
 
 function encodeCLEARmenu(line, hex) {
+    hex.hex = "";
     let type;
-    if (/^cl(sum|\\\\gs|Σ)$/.test(line)) { hex = '70'; return true; }
+    if (/^cl(sum|\\\\gs|Σ)$/.test(line)) { hex.hex = '70'; return true; }
     if (/^clp\\s+([^\\s].*)$/.test(line)) {
         var regs = line.match(/^clp\\s+([^\\s].*)$/);
         var data = encodeTarget(regs[1], HP42_CAN_BE_NAME, type, lengthByte);
-        hex = sprintf('%02XF0 %s', lengthByte, data);
-        hex = (lengthByte).toString(16).padStart(2, '0').toUpperCase() + " F0 " + data;
+        hex.hex = sprintf('%02XF0 %s', lengthByte, data);
+        hex.hex = (lengthByte).toString(16).padStart(2, '0').toUpperCase() + " F0 " + data;
         return true;
     }
     if (/^clv\\s+([^\\s].*)$/.test(line)) {
@@ -600,15 +607,15 @@ function encodeCLEARmenu(line, hex) {
         var indirect = ((type & HP42_INDIRECT_RETURNED) != 0);
         if (type & HP42_NAME_RETURNED) {
             var opcode = (indirect ? 'B8' : 'B0');
-            hex = `${lengthByte.toString(16).toUpperCase().padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).toUpperCase().padStart(2, '0')} ${opcode} ${data}`;
             return true;
         }
         if (type & HP42_0099_RETURNED) {
-            hex = 'F2D8' + data.toString(16).padStart(2, '0').toUpperCase();
+            hex.hex = 'F2D8' + data.toString(16).padStart(2, '0').toUpperCase();
             return true;
         }
         if (type & HP42_STACK_RETURNED) {
-            hex = 'F2D8' + data.toString(16).padStart(2, '0').toUpperCase();
+            hex.hex = 'F2D8' + data.toString(16).padStart(2, '0').toUpperCase();
             return true;
         }
     }
@@ -629,42 +636,44 @@ function encodeCLEARmenu(line, hex) {
 }
 
 function encodeHP41extensions(line, hex) {
+    hex.hex = "";
     var cmd = line.toUpperCase();
     switch (cmd) {
-        case 'ADATE': hex = 'A681'; break;
-        case 'ATIME': hex = 'A684'; break;
-        case 'ATIME24': hex = 'A685'; break;
-        case 'CLK12': hex = 'A686'; break;
-        case 'CLK24': hex = 'A687'; break;
-        case 'DATE': hex = 'A68C'; break;
-        case 'DATE+': hex = 'A68D'; break;
-        case 'DDAYS': hex = 'A68E'; break;
-        case 'DMY': hex = 'A68F'; break;
-        case 'DOW': hex = 'A690'; break;
-        case 'MDY': hex = 'A691'; break;
-        case 'TIME': hex = 'A69C'; break;
-        case 'YMD': hex = 'A7D5'; break;
+        case 'ADATE': hex.hex = 'A681'; break;
+        case 'ATIME': hex.hex = 'A684'; break;
+        case 'ATIME24': hex.hex = 'A685'; break;
+        case 'CLK12': hex.hex = 'A686'; break;
+        case 'CLK24': hex.hex = 'A687'; break;
+        case 'DATE': hex.hex = 'A68C'; break;
+        case 'DATE+': hex.hex = 'A68D'; break;
+        case 'DDAYS': hex.hex = 'A68E'; break;
+        case 'DMY': hex.hex = 'A68F'; break;
+        case 'DOW': hex.hex = 'A690'; break;
+        case 'MDY': hex.hex = 'A691'; break;
+        case 'TIME': hex.hex = 'A69C'; break;
+        case 'YMD': hex.hex = 'A7D5'; break;
         default: return false;
     }
     return true;
 }
 
 function encodeSOLVERmenu(line, hex) {
+    hex.hex = "";
     if (/^(mvar|pgmslv|solve)\s+([^\s].*)$/.test(line)) {
         let cmd = line.match(/^(mvar|pgmslv|solve)\s+([^\s].*)$/);
         let initial = cmd[1][0].toUpperCase();
         if (initial === 'M') {
             let data = encodeTarget(cmd[2], HP42_CAN_BE_NAME, type, lengthByte);
-            hex = `${lengthByte.toString(16).toUpperCase()}90 ${data}`;
+            hex.hex = `${lengthByte.toString(16).toUpperCase()}90 ${data}`;
             return true;
         }
         let data = encodeTarget(cmd[2], HP42_VARIABLE, type, lengthByte);
         if (type & HP42_NAME_RETURNED) {
             let opcode = (initial === 'P') ? ((type & HP42_INDIRECT_RETURNED) ? 'BD' : 'B5') : ((type & HP42_INDIRECT_RETURNED) ? 'BF' : 'B7');
-            hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
         } else {
             let opcode = (initial === 'P') ? 'F2E9' : 'F2EB';
-            hex = `${opcode} ${data.toString(16).toUpperCase()}`;
+            hex.hex = `${opcode} ${data.toString(16).toUpperCase()}`;
         }
         return true;
     }
@@ -672,6 +681,7 @@ function encodeSOLVERmenu(line, hex) {
 }
 
 function encodeINTEGmenu(line, hex) {
+    hex.hex = "";
     if (line.match(/^(pgmint|integ)\s+([^\s].*)$/) !== null) {
         var cmd = line.match(/^(pgmint|integ)\s+([^\s].*)$/);
         var op = cmd[1].toUpperCase();
@@ -684,10 +694,10 @@ function encodeINTEGmenu(line, hex) {
             } else {
                 var opcode = indirect ? 'BE' : 'B6';
             }
-            hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
             var opcode = isPGMINT ? 'E8' : 'EA';
-            hex = `F2${opcode} ${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `F2${opcode} ${data.toString(16).padStart(2, '0')}`;
         }
         return true;
     } else {
@@ -696,6 +706,7 @@ function encodeINTEGmenu(line, hex) {
 }
 
 function encodeMATRIXmenu(l, hex) {
+    hex.hex = "";
     if (/^(dim|index|editn)\s+([^\\s].*)$/.test(l)) {
         data = encodeTarget(cmd[2], HP42_VARIABLE, type, lengthByte);
         op = cmd[1].toUpperCase();
@@ -706,56 +717,57 @@ function encodeMATRIXmenu(l, hex) {
                 case 'EDITN': opcode = indirect ? 'CE' : 'C6'; break;
                 default: opcode = indirect ? '8F' : '87';
             }
-            hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
             switch (op) {
                 case 'DIM': opcode = 'EC'; break;
                 case 'EDITN': opcode = 'EF'; break;
                 default: opcode = 'DA';
             }
-            hex = `F2${opcode} ${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `F2${opcode} ${data.toString(16).padStart(2, '0')}`;
         }
     }
 }
 
 function encodeSTATmenu(l, hex) {
+    hex.hex = "";
     if (/^(Σ|sum|\\\\gs)reg\\s+([^\\s].*)$/.test(l)) {
         // ΣREG
         var cmd = l.match(/^(Σ|sum|\\\\gs)reg\\s+([^\\s].*)$/);
         var data = encodeTarget(cmd[2], HP42_0099, type, lengthByte);
         if (type & HP42_NAME_RETURNED) {
-            hex = `${lengthByte.toString(16).padStart(2, '0')}D B${data}`;
+            hex.hex = `${lengthByte.toString(16).padStart(2, '0')}D B${data}`;
         }
         else {
-            hex = `99${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `99${data.toString(16).padStart(2, '0')}`;
         }
     }
     else {
         let u = l.toUpperCase();
         switch (u) {
-            case 'SUM': hex = 'A0A5'; break;
-            case 'MEAN': hex = '7C'; break;
-            case 'WMEAN': hex = 'A0AC'; break;
-            case 'SDEV': hex = '7D'; break;
+            case 'SUM': hex.hex = 'A0A5'; break;
+            case 'MEAN': hex.hex = '7C'; break;
+            case 'WMEAN': hex.hex = 'A0AC'; break;
+            case 'SDEV': hex.hex = '7D'; break;
             case 'ALLSUM':
             case 'ALL\\GS':
-            case 'ALLΣ': hex = 'A0AE'; break;
+            case 'ALLΣ': hex.hex = 'A0AE'; break;
             case 'LINSUM':
             case 'LIN\\GS':
-            case 'LINΣ': hex = 'A0AD'; break;
+            case 'LINΣ': hex.hex = 'A0AD'; break;
             case 'SUMREG?':
             case '\\GSREG?':
-            case 'ΣREG?': hex = 'A678'; break;
-            case 'FCSTX': hex = 'A0A8'; break;
-            case 'FCSTY': hex = 'A0A9'; break;
-            case 'SLOPE': hex = 'A0A4'; break;
-            case 'YINT': hex = 'A0A6'; break;
-            case 'CORR': hex = 'A0A7'; break;
-            case 'LINF': hex = 'A0A1'; break;
-            case 'LOGF': hex = 'A0A2'; break;
-            case 'EXPF': hex = 'A0A0'; break;
-            case 'PWRF': hex = 'A0A3'; break;
-            case 'BEST': hex = 'A09F'; break;
+            case 'ΣREG?': hex.hex = 'A678'; break;
+            case 'FCSTX': hex.hex = 'A0A8'; break;
+            case 'FCSTY': hex.hex = 'A0A9'; break;
+            case 'SLOPE': hex.hex = 'A0A4'; break;
+            case 'YINT': hex.hex = 'A0A6'; break;
+            case 'CORR': hex.hex = 'A0A7'; break;
+            case 'LINF': hex.hex = 'A0A1'; break;
+            case 'LOGF': hex.hex = 'A0A2'; break;
+            case 'EXPF': hex.hex = 'A0A0'; break;
+            case 'PWRF': hex.hex = 'A0A3'; break;
+            case 'BEST': hex.hex = 'A09F'; break;
             default: return false;
         }
     }
@@ -763,67 +775,70 @@ function encodeSTATmenu(l, hex) {
 }
 
 function encodeBASEmenu(l, hex) {
+    hex.hex = "";
     let u = l.toUpperCase();
     switch (u) {
-        case 'HEXM': hex = 'A0E2'; break;
-        case 'DECM': hex = 'A0E3'; break;
-        case 'OCTM': hex = 'A0E4'; break;
-        case 'BINM': hex = 'A0E5'; break;
-        case 'AND': hex = 'A588'; break;
-        case 'OR': hex = 'A589'; break;
-        case 'XOR': hex = 'A58A'; break;
-        case 'NOT': hex = 'A587'; break;
-        case 'BIT?': hex = 'A58C'; break;
-        case 'ROTXY': hex = 'A58B'; break;
+        case 'HEXM': hex.hex = 'A0E2'; break;
+        case 'DECM': hex.hex = 'A0E3'; break;
+        case 'OCTM': hex.hex = 'A0E4'; break;
+        case 'BINM': hex.hex = 'A0E5'; break;
+        case 'AND': hex.hex = 'A588'; break;
+        case 'OR': hex.hex = 'A589'; break;
+        case 'XOR': hex.hex = 'A58A'; break;
+        case 'NOT': hex.hex = 'A587'; break;
+        case 'BIT?': hex.hex = 'A58C'; break;
+        case 'ROTXY': hex.hex = 'A58B'; break;
         case 'BASE/':
         case 'BASE\\:-':
-        case 'BASE÷': hex = 'A0E9'; break;
+        case 'BASE÷': hex.hex = 'A0E9'; break;
         case 'BASE*':
         case 'BASEX':
-        case 'BASE×': hex = 'A0E8'; break;
-        case 'BASE-': hex = 'A0E7'; break;
-        case 'BASE+': hex = 'A0E6'; break;
-        case 'BASE+/-': hex = 'A0EA'; break;
+        case 'BASE×': hex.hex = 'A0E8'; break;
+        case 'BASE-': hex.hex = 'A0E7'; break;
+        case 'BASE+': hex.hex = 'A0E6'; break;
+        case 'BASE+/-': hex.hex = 'A0EA'; break;
         default: return false;
     }
     return true;
 }
 
 function encodeCONVERTmenu(l, hex) {
+    hex.hex = "";
     var u = l.toUpperCase();
     switch (u) {
         case 'R-D':
         case '→DEG':
-        case '\\->DEG': hex = '6B'; break;
+        case '\\->DEG': hex.hex = '6B'; break;
         case 'D-R':
         case '→RAD':
-        case '\\->RAD': hex = '6A'; break;
+        case '\\->RAD': hex.hex = '6A'; break;
         case 'HR':
         case '→HR':
-        case '\\->HR': hex = '6D'; break;
+        case '\\->HR': hex.hex = '6D'; break;
         case 'HMS':
         case '→HMS':
-        case '\\->HMS': hex = '6C'; break;
+        case '\\->HMS': hex.hex = '6C'; break;
         case 'P-R':
         case '→REC':
-        case '\\->REC': hex = '4E'; break;
+        case '\\->REC': hex.hex = '4E'; break;
         case 'R-P':
         case '→POL':
-        case '\\->POL': hex = '4F'; break;
+        case '\\->POL': hex.hex = '4F'; break;
         case 'INT':
-        case 'IP': hex = '68'; break;
+        case 'IP': hex.hex = '68'; break;
         case 'FRC':
-        case 'FP': hex = '69'; break;
-        case 'RND': hex = '6E'; break;
-        case 'ABS': hex = '61'; break;
-        case 'SIGN': hex = '7A'; break;
-        case 'MOD': hex = '4B'; break;
+        case 'FP': hex.hex = '69'; break;
+        case 'RND': hex.hex = '6E'; break;
+        case 'ABS': hex.hex = '61'; break;
+        case 'SIGN': hex.hex = '7A'; break;
+        case 'MOD': hex.hex = '4B'; break;
         default: return false;
     }
     return true;
 }
 
 function encodeFLAGSmenu(l, hex) {
+    hex.hex = "";
     if (/^(sf|cf|fs[?]|fc[?]|fs[?]c|fc[?]c)\s+([^\\s].*)$/.test(l)) {
         let cmd = l.match(/^(sf|cf|fs[?]|fc[?]|fs[?]c|fc[?]c)\s+([^\\s].*)$/);
         let data = encodeTarget(cmd[2], HP42_0099, type, lengthByte);
@@ -838,9 +853,9 @@ function encodeFLAGSmenu(l, hex) {
             default: opcode = 'AB'; break;
         }
         if (type & HP42_NAME_RETURNED) {
-            hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
-            hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
         }
         return true;
     }
@@ -848,21 +863,24 @@ function encodeFLAGSmenu(l, hex) {
 }
 
 function encodePROBmenu(l, hex) {
+    console.log("encodePROBmenu:", l)
+    hex.hex = "";
     var u = l.toUpperCase();
     switch (u) {
-        case 'COMB': hex = 'A06F'; break;
-        case 'PERM': hex = 'A070'; break;
+        case 'COMB': hex.hex = 'A06F'; break;
+        case 'PERM': hex.hex = 'A070'; break;
         case 'FACT': /* HP-41 equivalent */
-        case 'N!': hex = '62'; break;
-        case 'GAMMA': hex = 'A074'; break;
-        case 'RAN': hex = 'A071'; break;
-        case 'SEED': hex = 'A073'; break;
-        default: return FALSE;
+        case 'N!': hex.hex = '62'; break;
+        case 'GAMMA': hex.hex = 'A074'; break;
+        case 'RAN': hex.hex = 'A071'; break;
+        case 'SEED': hex.hex = 'A073'; break;
+        default: return false;
     }
-    return TRUE;
+    return true;
 }
 
 function encodeASSIGN(l, hex) {
+    hex.hex = "";
     if (/^assign\s+(.+[^\s])\s+to\s+([^\s].*)$/.test(l)) {
         // mb_ereg('^[-+]?(\\d*\\.)?\\d+([eEᴇ][+-]?\\d+)?$',$str)
         var cmd = l.match(/^assign\s+(.+[^\s])\s+to\s+([^\s].*)$/);
@@ -871,36 +889,37 @@ function encodeASSIGN(l, hex) {
         if (data2 == 0 || data2 > 18) {
             throw new Error("Menu key number must be 01 to 18");
         }
-        hex = `${(lengthByte1 + 1).toString(16).toUpperCase()} C0 ${data1} ${(data2 - 1).toString(16).toUpperCase()}`;
+        hex.hex = `${(lengthByte1 + 1).toString(16).toUpperCase()} C0 ${data1} ${(data2 - 1).toString(16).toUpperCase()}`;
         return true;
     }
     return false;
 }
 
 function encodePGMFCNmenu(l, hex) {
+    hex.hex = "";
     var u = l.toUpperCase();
     var found = true;
     switch (u) {
-        case 'RTN': hex = '85'; break;
-        case 'AVIEW': hex = '7E'; break;
-        case 'PROMPT': hex = '8E'; break;
-        case 'PSE': hex = '89'; break;
-        case 'AIP': hex = 'A631'; break;
-        case 'XTOA': hex = 'A66F'; break;
-        case 'AGRAPH': hex = 'A764'; break;
-        case 'PIXEL': hex = 'A765'; break;
-        case 'BEEP': hex = '86'; break;
-        case 'GETKEY': hex = 'A26E'; break;
-        case 'MENU': hex = 'A25E'; break;
+        case 'RTN': hex.hex = '85'; break;
+        case 'AVIEW': hex.hex = '7E'; break;
+        case 'PROMPT': hex.hex = '8E'; break;
+        case 'PSE': hex.hex = '89'; break;
+        case 'AIP': hex.hex = 'A631'; break;
+        case 'XTOA': hex.hex = 'A66F'; break;
+        case 'AGRAPH': hex.hex = 'A764'; break;
+        case 'PIXEL': hex.hex = 'A765'; break;
+        case 'BEEP': hex.hex = '86'; break;
+        case 'GETKEY': hex.hex = 'A26E'; break;
+        case 'MENU': hex.hex = 'A25E'; break;
         default: found = false;
     }
     if (found) return TRUE;
     if (/^tone\s+([^\\s].*)$/.test(l)) {
         var data = encodeTarget(cmd[1], HP42_09, type, lengthByte);
         if (type & HP42_NAME_RETURNED) {
-            hex = `${lengthByte.toString(16).padStart(2, '0')}${byte.toString(16).padStart(2, '0')}${data}`;
+            hex.hex = `${lengthByte.toString(16).padStart(2, '0')}${byte.toString(16).padStart(2, '0')}${data}`;
         } else {
-            hex = `${opcode}${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `${opcode}${data.toString(16).padStart(2, '0')}`;
 
         }
         return true;
@@ -924,7 +943,7 @@ function encodePGMFCNmenu(l, hex) {
                     byte = 0x97;
             }
             if (indirect) byte += 0x08;
-            hex = `${lengthByte.toString(16).padStart(2, '0')} ${byte.toString(16).padStart(2, '0')} ${data}`;
+            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${byte.toString(16).padStart(2, '0')} ${data}`;
         } else {
             switch (cmd[1].toUpperCase()) {
                 case 'INPUT':
@@ -940,7 +959,7 @@ function encodePGMFCNmenu(l, hex) {
                     opcode = '97';
                     break;
             }
-            hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
         }
         return true;
     }
@@ -949,9 +968,9 @@ function encodePGMFCNmenu(l, hex) {
         var indirect = (type & HP42_INDIRECT_RETURNED) != 0;
         if (type & HP42_NAME_RETURNED) {
             var opcode = indirect ? 'C9' : 'C1';
-            hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
-            hex = `F2F8${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `F2F8${data.toString(16).padStart(2, '0')}`;
         }
         return true;
     }
@@ -963,10 +982,10 @@ function encodePGMFCNmenu(l, hex) {
         var indirect = (type & HP42_INDIRECT_RETURNED) != 0;
         if (type & HP42_NAME_RETURNED) {
             var opcode = 0xc2 + (indirect ? 0x08 : 0) + (jump == 'GTO' ? 1 : 0);
-            hex = `${(++lengthByte).toString(16).padStart(2, '0')} ${opcode} ${key} ${data}`;
+            hex.hex = `${(++lengthByte).toString(16).padStart(2, '0')} ${opcode} ${key} ${data}`;
         } else {
             var opcode = jump == 'GTO' ? 'E3' : 'E2';
-            hex = `F3${opcode} ${key.toString(16).padStart(2, '0')} ${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `F3${opcode} ${key.toString(16).padStart(2, '0')} ${data.toString(16).padStart(2, '0')}`;
         }
         return true;
     }
@@ -974,12 +993,12 @@ function encodePGMFCNmenu(l, hex) {
     if (/^x{$operators}([y0])\?$/.test(l)) {
         var zero = cmd[2] == '0';
         switch (cmd[1]) {
-            case '=': hex = zero ? '67' : '78'; break;
+            case '=': hex.hex = zero ? '67' : '78'; break;
             case '#':
             case '\\#':
-            case '≠': hex = zero ? '63' : '79'; break;
-            case '<': hex = zero ? '66' : '44'; break;
-            case '>': hex = zero ? '64' : '45'; break;
+            case '≠': hex.hex = zero ? '63' : '79'; break;
+            case '<': hex.hex = zero ? '66' : '44'; break;
+            case '>': hex.hex = zero ? '64' : '45'; break;
             case '<=':
             // HP
         }
@@ -988,49 +1007,50 @@ function encodePGMFCNmenu(l, hex) {
 }
 
 function encodePRINTmenu(l, hex) {
+    hex.hex = "";
     let u = l.toUpperCase();
     let found = true;
     switch (u) {
         case 'PRSUM':
         case 'PR\\GS':
         case 'PRΣ':
-            hex = 'A752';
+            hex.hex = 'A752';
             break;
         case 'PRSTK':
-            hex = 'A753';
+            hex.hex = 'A753';
             break;
         case 'PRA':
-            hex = 'A748';
+            hex.hex = 'A748';
             break;
         case 'PRX':
-            hex = 'A754';
+            hex.hex = 'A754';
             break;
         case 'PRUSR':
-            hex = 'A761';
+            hex.hex = 'A761';
             break;
         case 'ADV':
-            hex = '8F';
+            hex.hex = '8F';
             break;
         case 'PRLCD':
-            hex = 'A762';
+            hex.hex = 'A762';
             break;
         case 'DELAY':
-            hex = 'A760';
+            hex.hex = 'A760';
             break;
         case 'PRON':
-            hex = 'A75E';
+            hex.hex = 'A75E';
             break;
         case 'PROFF':
-            hex = 'A75F';
+            hex.hex = 'A75F';
             break;
         case 'MAN':
-            hex = 'A75B';
+            hex.hex = 'A75B';
             break;
         case 'NORM':
-            hex = 'A75C';
+            hex.hex = 'A75C';
             break;
         case 'TRACE':
-            hex = 'A75D';
+            hex.hex = 'A75D';
             break;
         default:
             found = false;
@@ -1043,10 +1063,10 @@ function encodePRINTmenu(l, hex) {
         let indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
         if (type & HP42_NAME_RETURNED) {
             let opcode = indirect ? 'B9' : 'B1';
-            hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
         }
         else {
-            hex = `F2D9${data.toString(16).toUpperCase()}`;
+            hex.hex = `F2D9${data.toString(16).toUpperCase()}`;
         }
         return true;
     }
@@ -1054,70 +1074,71 @@ function encodePRINTmenu(l, hex) {
 }
 
 function encodeMiscFuncs(l, hex) {
+    hex.hex = "";
     let u = l.toUpperCase();
     let found = true;
     switch (u) {
         // Misc alpha functions?
-        case 'ALENG': hex = 'A641'; break;
-        case 'AOFF': hex = '8B'; break;
-        case 'AON': hex = '8C'; break;
-        case 'AROT': hex = 'A646'; break;
-        case 'ASHF': hex = '88'; break;
-        case 'POSA': hex = 'A65C'; break;
-        case 'ATOX': hex = 'A647'; break;
+        case 'ALENG': hex.hex = 'A641'; break;
+        case 'AOFF': hex.hex = '8B'; break;
+        case 'AON': hex.hex = '8C'; break;
+        case 'AROT': hex.hex = 'A646'; break;
+        case 'ASHF': hex.hex = '88'; break;
+        case 'POSA': hex.hex = 'A65C'; break;
+        case 'ATOX': hex.hex = 'A647'; break;
         // Hyperbolic?
-        case 'SINH': hex = 'A061'; break;
-        case 'COSH': hex = 'A062'; break;
-        case 'TANH': hex = 'A063'; break;
-        case 'ASINH': hex = 'A064'; break;
-        case 'ACOSH': hex = 'A066'; break;
-        case 'ATANH': hex = 'A065'; break;
+        case 'SINH': hex.hex = 'A061'; break;
+        case 'COSH': hex.hex = 'A062'; break;
+        case 'TANH': hex.hex = 'A063'; break;
+        case 'ASINH': hex.hex = 'A064'; break;
+        case 'ACOSH': hex.hex = 'A066'; break;
+        case 'ATANH': hex.hex = 'A065'; break;
         // data types?
-        case 'REAL?': hex = 'A265'; break;
-        case 'MAT?': hex = 'A266'; break;
-        case 'CPX?': hex = 'A267'; break;
-        case 'STR?': hex = 'A268'; break;
+        case 'REAL?': hex.hex = 'A265'; break;
+        case 'MAT?': hex.hex = 'A266'; break;
+        case 'CPX?': hex.hex = 'A267'; break;
+        case 'STR?': hex.hex = 'A268'; break;
         // Misc matrix functions
-        case 'DELR': hex = 'A0AB'; break;
-        case 'INSR': hex = 'A0AA'; break;
-        case 'R<>R': hex = 'A6D1'; break;
-        case 'DIM?': hex = 'A6E7'; break;
+        case 'DELR': hex.hex = 'A0AB'; break;
+        case 'INSR': hex.hex = 'A0AA'; break;
+        case 'R<>R': hex.hex = 'A6D1'; break;
+        case 'DIM?': hex.hex = 'A6E7'; break;
         case '^':
-        case '↑': hex = 'A6DE'; break;
+        case '↑': hex.hex = 'A6DE'; break;
         case '\\V':
-        case '↓': hex = 'A6DF'; break;
+        case '↓': hex.hex = 'A6DF'; break;
         case '\\->':
-        case '→': hex = 'A6DD'; break;
+        case '→': hex.hex = 'A6DD'; break;
         case '\\<-':
-        case '←': hex = 'A6DC'; break;
-        case 'FNRM': hex = 'A6CF'; break;
-        case 'GROW': hex = 'A6E3'; break;
-        case 'WRAP': hex = 'A6E2'; break;
-        case 'OLD': hex = 'A6DB'; break;
-        case 'RNRM': hex = 'A6ED'; break;
-        case 'RSUM': hex = 'A6D0'; break;
-        case '[MIN]': hex = 'A6EA'; break;
-        case '[MAX]': hex = 'A6EB'; break;
-        case '[FIND]': hex = 'A6EC'; break;
+        case '←': hex.hex = 'A6DC'; break;
+        case 'FNRM': hex.hex = 'A6CF'; break;
+        case 'GROW': hex.hex = 'A6E3'; break;
+        case 'WRAP': hex.hex = 'A6E2'; break;
+        case 'OLD': hex.hex = 'A6DB'; break;
+        case 'RNRM': hex.hex = 'A6ED'; break;
+        case 'RSUM': hex.hex = 'A6D0'; break;
+        case '[MIN]': hex.hex = 'A6EA'; break;
+        case '[MAX]': hex.hex = 'A6EB'; break;
+        case '[FIND]': hex.hex = 'A6EC'; break;
         // remaining misc. crap
         case 'R↑':
-        case 'R^': hex = '74'; break;
+        case 'R^': hex.hex = '74'; break;
         case 'DEC': /* HP-41 equivalent */
         case '\\->DEC':
-        case '→DEC': hex = '5F'; break;
+        case '→DEC': hex.hex = '5F'; break;
         case 'OCT': /* HP-41 equivalent */
         case '\\->OCT':
-        case '→OCT': hex = '6F'; break;
-        case '%CH': hex = '4D'; break;
-        case 'EXITALL': hex = 'A26C'; break;
-        case 'CUSTOM': hex = 'A26F'; break;
-        case 'HMS+': hex = '49'; break;
-        case 'HMS-': hex = '4A'; break;
+        case '→OCT': hex.hex = '6F'; break;
+        case '%CH': hex.hex = '4D'; break;
+        case 'EXITALL': hex.hex = 'A26C'; break;
+        case 'CUSTOM': hex.hex = 'A26F'; break;
+        case 'HMS+': hex.hex = '49'; break;
+        case 'HMS-': hex.hex = '4A'; break;
         case 'E^X-1':
-        case 'E↑X-1': hex = '58'; break;
-        case 'LN1+X': hex = '65'; break;
-        case 'OFF': hex = '8D'; break;
-        case 'ON': hex = 'A270'; break;
+        case 'E↑X-1': hex.hex = '58'; break;
+        case 'LN1+X': hex.hex = '65'; break;
+        case 'OFF': hex.hex = '8D'; break;
+        case 'ON': hex.hex = 'A270'; break;
         default: found = FALSE;
     }
     if (found) return true;
@@ -1131,10 +1152,10 @@ function encodeMiscFuncs(l, hex) {
             } else {
                 let opcode = indirect ? 'BB' : 'B3';
             }
-            hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
         } else {
             let opcode = isSTO ? '9A' : '9B';
-            hex = `${opcode} ${data.toString(16).toUpperCase()}`;
+            hex.hex = `${opcode} ${data.toString(16).toUpperCase()}`;
         }
         return true;
     }
@@ -1143,9 +1164,9 @@ function encodeMiscFuncs(l, hex) {
         let data = encodeTarget(cmd[1], HP42_STORAGE_TARGET, type, lengthByte);
         if (type & HP42_NAME_RETURNED) {
             let opcode = (type & HP42_INDIRECT_RETURNED) ? '8E' : '86';
-            hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
         } else {
-            hex = `CE${data.toString(16).toUpperCase()}`;
+            hex.hex = `CE${data.toString(16).toUpperCase()}`;
         }
         return true;
     }
@@ -1153,13 +1174,14 @@ function encodeMiscFuncs(l, hex) {
 }
 
 function encodeXROM(l, hex) {
+    hex.hex = "";
     if (l.match(/xrom\s+(\d+)\s*,\s*(\d+)[^\d]*$/) !== null) {
         var cmd = l.match(/xrom\s+(\d+)\s*,\s*(\d+)[^\d]*$/);
         var xromNr = parseInt(cmd[1]);
         var xromFunc = parseInt(cmd[2]);
         if ((xromNr > 31) || (xromFunc > 63)) return false;
         var fullOpcode = 0xa000 | (xromNr << 6) | xromFunc;
-        hex = fullOpcode.toString(16).toUpperCase().padStart(4, '0');
+        hex.hex = fullOpcode.toString(16).toUpperCase().padStart(4, '0');
         return true;
     }
     return false;

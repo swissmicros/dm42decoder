@@ -11,6 +11,12 @@ var status_val = {
   "bytesUsed": 0
 };
 
+let response = {
+  "success": true,
+  "filename": '',
+  "error": ''
+};
+
 $(document).ready(function () {
   // upload 
   var uploadButton = document.getElementById("upload");
@@ -78,8 +84,63 @@ function scrolled(ev) {
 function download() {
   var hexdata = $("#dm42code").val().replace(/\s/g, "");
   var postData = JSON.stringify({ hex: hexdata });
-  $.post("download.php", postData, fileGenerated).fail(failGenerate);
+  let parsedData = JSON.parse(postData);
+  if (parsedData == null) {
+    console.log("download:", null);
+    badRequest("Unable to parse data posted");
+  }
+  else if (!parsedData.hasOwnProperty('hex')) {
+    badRequest('No hex data posted');
+  }
+  else {
+    let hex = parsedData.hex;
+    console.log("hex", hex)
+    if ((hex.length & 0x0001) === 1) {
+      badRequest("Odd number of hex digits posted");
+    } else if (!(/[^\da-e]/.test(hex))) {
+      badRequest('Invalid hex data posted');
+    } else {
+      let rawData = hex2bin(hex);
+      // let filename = generateUniqueFileName("myFile", ".raw");
+      // response.filename = encodeURIComponent(filename);
+      createAndDownloadFile(rawData, 'text/plain', 'myFile', '.raw')
+      // file_put_contents(filename, rawData);
+    }
+  }
+  console.log("result", JSON.stringify(response));
+  // Header('Content-Type: application/json');
+  // exit(0);
+  // $.post("download.php", postData, fileGenerated).fail(failGenerate);
 }
+
+function generateUniqueFileName(prefix = 'temp', extension = '') {
+  const timeStamp = new Date().getTime();
+  const randomString = Math.random().toString(36).substr(2, 5);
+  const uniqueFileName = `${prefix}_${timeStamp}_${randomString}${extension}`;
+  return uniqueFileName;
+}
+
+function createAndDownloadFile(content = '', mimeType = 'text/plain', prefix = 'temp', extension = '') {
+  const uniqueFileName = generateUniqueFileName(prefix, extension);
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = uniqueFileName;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function badRequest(msg) {
+  response.success = false;
+  response.error = msg;
+  // Header('HTTP/1.1 400 Bad request');
+}
+
+
 
 function fileGenerated(rx) {
   if (rx.success) {
@@ -101,21 +162,15 @@ function decodeHex_d() {
 
   if (parsedData.hasOwnProperty('hex')) {
     status_val = decodeHex(parsedData.hex);
-    console.log("hex",status_val);
-
-    // const greedy = parsedData.hasOwnProperty('greedycomments') ? (parsedData['greedycomments'] !== false) : false;
-    // const translate = parsedData.hasOwnProperty('translatecomments') ? (parsedData['translatecomments'] !== false) : false;
-    // encoded = encodeProgram_v(parsedData['program'], greedy, translate);
-    // if (encoded['success']) {
-    //   status_val = decodeWithComments(encoded['lines'], encoded['rawhex']);
-      let listingText = status_val["listing"].join("\n");
-      $('#dm42listing').val(listingText);
-      $('#dm42pc').val(status_val["pc"].join("\n"));
-      $('#dm42code').val(status_val["hex"].join("\n"));
-    // } else {
-    //   status_val['success'] = false;
-    //   status_val['error'] = encoded['error'];
-    // }
+    let listingText = status_val["listing"].join("\n");
+    $('#dm42listing').val(listingText);
+    $('#dm42pc').val(status_val["pc"].join("\n"));
+    $('#dm42code').val(status_val["hex"].join("\n"));
+    if (status_val) {
+      hexDecoded(status_val);
+    } else {
+      failDecode(status_val);
+    }
   }
 }
 
@@ -183,9 +238,11 @@ function encodeProgram() {
       $('#dm42listing').val(listingText);
       $('#dm42pc').val(status_val["pc"].join("\n"));
       $('#dm42code').val(status_val["hex"].join("\n"));
+      prgEncoded(status_val)
     } else {
       status_val['success'] = false;
       status_val['error'] = encoded['error'];
+      failDecode(status_val)
     }
   }
 }
@@ -195,6 +252,7 @@ function clearStatus() {
 }
 
 function prgEncoded(rx) {
+  console.log("rx", rx);
   if (rx.success) {
     $("#statusmessage").text("Status: OK");
     var listing = rx.listing.join("\n");
