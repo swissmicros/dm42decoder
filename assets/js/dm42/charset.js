@@ -84,9 +84,19 @@ function backReplaceChar(c) {
     }
 }
 
-    function codepoint(cp) {
-        return String.fromCharCode(cp);
-    }
+// function codepoint(cp) {
+//     return String.fromCharCode(cp);
+// }
+
+function codepoint(cp) {
+
+    const buf = new ArrayBuffer(2);
+    const view = new DataView(buf);
+    view.setUint16(0, cp, false); // false for big-endian
+    const decoder = new TextDecoder('utf-16be');
+    return decoder.decode(buf);
+}
+
 
 function char(code) {
     if (code < 0x20) {
@@ -97,32 +107,75 @@ function char(code) {
 }
 
 function UTF8Equivalent(str) {
-    if (!str.length) return '';
-    translator.forEach((val, index) => {
-        var repString = codepoint(val);
-        str = str.replace(index, repString);
-    });
+    if (str.length === 0) return '';
+    for (let key in translator) {
+        if (translator.hasOwnProperty(key)) {
+            const repString = codepoint(translator[key]);
+            str = str.replace(key, repString);
+        }
+    }
     return str;
 }
 
 function translateString(str) {
     if (str.length == 0) return '';
     str = UTF8Equivalent(str);
-    var translated = '';
+    
+    let translated = '';
     while (str.length > 0) {
-        var c = new Uint16Array(1);
-        c[0] = str.codePointAt(0);
-        var chr = backReplaceChar(c[0]);
+        const encoder = new TextEncoder();
+        const firstChar = str.slice(0, 1);
+        let unicodeArray = [];
+
+        for (let i = 0; i < firstChar.length; i++) {
+        unicodeArray.push(firstChar.charCodeAt(i));
+        }
+    
+        const c = unicodeArray;
+
+        let chr = backReplaceChar(firstChar);
+
         str = str.substring(1);
         if ((chr >= 0x0020) && (chr <= 0x007f)) {
             translated += String.fromCharCode(chr);
         }
         else {
-            var index = controlChars.indexOf(chr);
+            let index = controlChars.indexOf(chr);
             if (index !== -1) {
                 translated += String.fromCharCode(index);
+                console.log("=======", translated);
             }
         }
     }
     return translated;
 }
+
+// function translateString(str) {
+//     if (str.length === 0) return '';
+//     str = UTF8Equivalent(str);
+//     let translated = '';
+  
+//     const encoder = new TextEncoder('utf-16be');
+//     const decoder = new TextDecoder('utf-16be');
+  
+//     while (str.length > 0) {
+//       const firstChar = str.slice(0, 1);
+//       const encoded = encoder.encode(firstChar);
+//       const c = new DataView(encoded.buffer).getUint16(0, false); // false for big-endian
+//       console.log(c);
+  
+//       const chr = backReplaceChar(c);
+//       str = str.slice(1);
+  
+//       if (chr >= 0x0020 && chr <= 0x007f) {
+//         translated += String.fromCharCode(chr);
+//       } else {
+//         const index = controlChars.indexOf(chr);
+//         if (index !== -1) {
+//           translated += String.fromCharCode(index);
+//         }
+//       }
+//     }
+//     console.log('result:' + translated + '()');
+//     return translated;
+// }
