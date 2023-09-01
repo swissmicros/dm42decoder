@@ -44,6 +44,7 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
     try {
         progLines.forEach(function (progLine) {
             line++;
+            console.log(line)
             var output = encodeLine(progLine, greedyComments, translateComments);
             var thisLine = {};
             thisLine['hex'] = output['hex'];
@@ -54,7 +55,6 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
             rawHex += output['hex'];
         });
     } catch (e) {
-
         success = false;
         error = e.message;
     }

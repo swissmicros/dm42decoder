@@ -77,6 +77,7 @@ function decodeWithComments(lines, rawhex) {
                 // ...and if there's no comment then skip it
                 if (thisLine.comment === null) continue;
                 // ...but if there is a comment then add it
+
                 listing.push('@ ' + thisLine.comment);
                 program.push('');
                 pc.push('');
@@ -95,8 +96,15 @@ function decodeWithComments(lines, rawhex) {
             } else {
                 var spacer = ' ';
             }
+
             var listingLine = prgmLine.toString().padStart(2, '0') + spacer + instruction;
-            if (thisLine.comment !== null) listingLine += ' @' + thisLine.comment;
+
+            prgmLine += 1;
+
+            if (thisLine.comment !== null) {
+                listingLine += ' @' + thisLine.comment;
+            }
+
             listing.push(listingLine);
             if (instruction == 'END') {
                 listing[lastIntroLine] = '00 { ' + bytesInPrgm.toString() + '-Byte Prgm }';
