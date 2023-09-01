@@ -371,10 +371,10 @@ function decodeNumber() {
 function decodeSingleByte() {
     var byte = popByte();
     if (byte === 0x00) return "NULL";
-    if (byte < 0x10) return `LBL ${(byte - 1).toString().padStart(2, '0')}`;
+    if (byte < 0x10) return 'LBL' + (byte - 1).toString().padStart(2, '0');
     if (byte < 0x1d) return decodeNumber(byte);
-    if (byte < 0x30) return `RCL ${byte & 0x0f}`;
-    if (byte < 0x40) return `STO ${byte & 0x0f}`;
+    if (byte < 0x30) return 'RCL' + (byte & 0x0f).toString().padStart(2, '0');
+    if (byte < 0x40) return 'STO' + (byte & 0x0f).toString().padStart(2, '0');
 
     switch (byte) {
         case 0x40: return '+';
@@ -585,7 +585,7 @@ function decodeText() {
                 let result;
                 let size = 256 * popByte();
                 size += popByte();
-                result += ' TO ' + (size + 1).toString().padStart(2, '0');
+                result += 'TO' + (size + 1).toString().padStart(2, '0');
                 return result;
             }
             case 0xf8: return 'VARMENU' + decodeTargetByte(popByte());
@@ -618,7 +618,7 @@ function decodeASSIGN(strLength) {
     if (key > 0x11) {
         bombOut("Invalid TO param");
     }
-    result += ' TO ' + (key.toString().padStart(2, '0') + 1);
+    result += 'TO' + (key.toString().padStart(2, '0') + 1);
     return result;
 }
 
@@ -710,6 +710,9 @@ function decodeTargetByte(byte, allowLocal = false, digits = 2) {
                 target += 'ST L';
                 break;
             default: {
+                // let formatString = `%0${digits}d`;
+                // target += formatString.replace('%d', byte.toString().padStart(digits, '0'));
+
                 // let formatString = `%%0${digits}d`;
                 // target += sprintf(formatString, byte);
                 // const formatString = `%0${digits}d`;
