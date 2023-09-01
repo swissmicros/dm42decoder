@@ -45,8 +45,6 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
         progLines.forEach(function (progLine) {
             line++;
             var output = encodeLine(progLine, greedyComments, translateComments);
-            console.log("+++++++++++++++++")
-
             var thisLine = {};
             thisLine['hex'] = output['hex'];
             thisLine['comment'] = output['comment'];
@@ -186,6 +184,7 @@ function encodeLineEx(l) {
     /* E↑X */   if (u === 'E^X' || u === 'E↑X') return '55';
 
     if (/^[-+]?[\.0-9]/.test(l)) {
+        console.log("---------------number")
         return encodeNumber(l);
     }
     /* ******** SECOND ROW */
@@ -206,6 +205,7 @@ function encodeLineEx(l) {
     /* +/- */	    if (u === '+/-' || u === 'CHS') return '54'; /* HP-41 equivalent */
     /* R/S -- STOP */
     if (u === 'STOP' || u === 'R/S') return '84';
+    console.log("---------------start")
 
     if (encodeMODESmenu(l, hex)) return hex.hex;
 
@@ -220,6 +220,7 @@ function encodeLineEx(l) {
 
     /* SOLVER menu */
     if (encodeSOLVERmenu(l, hex)) return hex.hex;
+    console.log("---------------middle")
 
     /* ∫f(x) menu */
     if (encodeINTEGmenu(l, hex)) return hex.hex;
@@ -245,15 +246,11 @@ function encodeLineEx(l) {
     if (encodeASSIGN(l, hex)) return hex.hex;
     /* PGM.FCN menu */
     if (encodePGMFCNmenu(l, hex)) return hex.hex;
-
     /* PRINT menu */
     if (encodePRINTmenu(l, hex)) return hex.hex;
-
-
     /* Miscellaneous remaining functions */
     if (encodeMiscFuncs(l, hex)) return hex.hex;
-
-
+    console.log("---------------end")
     /* Last ditch attempt, is it an XROM statement? */
     if (encodeXROM(l, hex)) return hex.hex;
 
@@ -263,19 +260,22 @@ function encodeLineEx(l) {
 function encodeLBL(line, hex) {
     let cmd = line.match(/^lbl\s+([^\s].*)$/i);
     hex.hex = '';
-    let type = { "type": "" };
+    let typeReturned = { "typeReturned": "" };
     let lengthByte = { "lengthByte": "" };
     if (cmd !== null) {
-        let data = encodeTarget(cmd[1], HP42_LABEL, type, lengthByte);
-        console.log("++++++++++++++++++++++++++")
-        console.log("AAA", data, type, lengthByte)
-        if (type & HP42_NAME_RETURNED) {
-            hex.hex = `C000${lengthByte.toString(16).padStart(2, '0')}00${data}`;
-        } else if ((type & HP42_0099_RETURNED) && (data < 15)) {
-            hex.hex = (data + 1).toString(16).padStart(2, '0');
+        let data = encodeTarget(cmd[1], HP42_LABEL, typeReturned, lengthByte);
+        console.log("AAA", data, typeReturned.typeReturned, lengthByte.lengthByte)
+
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
+            console.log("23542346573")
+            hex.hex = 'C000' + (lengthByte.lengthByte).toString(16).padStart(2, '0').toUpperCase() + '00' + data;
+            console.log("first", hex.hex)
+        } else if ((typeReturned.typeReturned & HP42_0099_RETURNED) && (data < 15)) {
+            hex.hex = (data + 1).toString(16).padStart(2, '0').toUpperCase();
         } else {
-            hex.hex = `CF${data.toString(16).padStart(2, '0')}`;
+            hex.hex = `CF${data.toString(16).padStart(2, '0').toUpperCase()}`;
         }
+        console.log("++++++++++++++++++++++++++", hex.hex)
         return true;
     } else {
         return false;
@@ -285,17 +285,19 @@ function encodeLBL(line, hex) {
 function encodeBranch(line, hex) {
     hex.hex = '';
     let cmd = line.match(/^(xeq|gto)\s+([^\s].*)$/i);
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     if (cmd !== null) {
         let op = cmd[1].toUpperCase();
-        let data = this.encodeTarget(cmd[2], HP42_BRANCH_TARGET, type, lengthByte);
-        let indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
-        if (type & HP42_NAME_RETURNED) {
+        let data = this.encodeTarget(cmd[2], HP42_BRANCH_TARGET, typeReturned, lengthByte);
+        let indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) !== 0);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             if (indirect) {
                 var opcode = (op == 'GTO') ? 'AE' : 'AF';
-                hex.hex = lengthByte.toString(16).toUpperCase() + opcode + data;
+                hex.hex = lengthByte.lengthByte.toString(16).toUpperCase() + opcode + data;
             } else {
                 var opcode = (op == 'GTO') ? '1D' : '1E';
-                hex.hex = opcode + (lengthByte - 1).toString(16).toUpperCase() + data;
+                hex.hex = opcode + (lengthByte.lengthByte - 1).toString(16).toUpperCase() + data;
             }
         } else if ((op == 'GTO') && (data < 15)) {
             var opcode = 0xb1 + data;
@@ -315,14 +317,16 @@ function encodeBranch(line, hex) {
 
 function encodeMemOp(line_v, hex) {//1
     hex.hex = '';
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     let regex = /^(STO?|RCL)([+]|[-]|[x*×]|(\/|÷|\\\\:-))?\s+([^\s].*)$/i;
     if (line_v.match(/^LSTO\s+([^\s].*)$/) !== null) {
         var cmd = line_v.match(/^LSTO\s+([^\s].*)$/);
-        var data = encodeTarget(cmd[1], HP42_VARIABLE, type, lengthByte);
-        var indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
-        if (type & HP42_NAME_RETURNED) {
+        var data = encodeTarget(cmd[1], HP42_VARIABLE, typeReturned, lengthByte);
+        var indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) !== 0);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             var base = 0xc7 + (indirect ? 0x08 : 0x00);
-            hex.hex = lengthByte.toString(16).toUpperCase() + base.toString(16).toUpperCase() + data;
+            hex.hex = (lengthByte.lengthByte).toString(16).toUpperCase() + base.toString(16).toUpperCase() + data;
 
         } else {
             hex.hex = 'F2ED' + data.toString(16).toUpperCase();
@@ -334,8 +338,8 @@ function encodeMemOp(line_v, hex) {//1
         var op = cmd[1].toUpperCase();
         var math = cmd[2];
         var target = cmd[4];
-        var data = this.encodeTarget(target, HP42_STORAGE_TARGET, type, lengthByte);
-        var indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
+        var data = this.encodeTarget(target, HP42_STORAGE_TARGET, typeReturned, lengthByte);
+        var indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) !== 0);
         switch (math) {
             case '+':
                 var opMath = HP42_MEM_OP_PLUS;
@@ -357,10 +361,10 @@ function encodeMemOp(line_v, hex) {//1
                 var opMath = HP42_MEM_OP_NONE;
         }
 
-        if (type & HP42_NAME_RETURNED) {
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             var base = 0x81 + opMath + (indirect ? 0x08 : 0) + ((op == 'RCL') ? 0x10 : 0);
             hex.hex = (
-                ("00" + lengthByte.toString(16)).slice(-2) + " " +
+                ("00" + (lengthByte.lengthByte).toString(16)).slice(-2) + " " +
                 ("00" + base.toString(16)).slice(-2) + " " +
                 data
             ).toUpperCase();
@@ -401,7 +405,7 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             if ((!indirect && !(allowed & HP42_CAN_BE_NAME)) || (indirect && !(allowed & HP42_CAN_BE_IND_NAME))) {
                 bombOut_e("Cannot use (indirect) variable/label");
             }
-            console.log("parts3",parts[3])
+            console.log("parts3", parts[3])
             let hex = encodeStringLiteral(parts[3]);
 
             if ((hex.length >> 1) > maxStrLen) {
@@ -612,29 +616,30 @@ function encodeDISPmenu(line, hex) {
 
 function encodeCLEARmenu(line, hex) {
     hex.hex = "";
-    let type;
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     if (/^cl(sum|\\\\gs|Σ)$/.test(line)) { hex.hex = '70'; return true; }
     if (/^clp\s+([^\s].*)$/.test(line)) {
         var regs = line.match(/^clp\s+([^\s].*)$/);
-        var data = encodeTarget(regs[1], HP42_CAN_BE_NAME, type, lengthByte);
-        hex.hex = sprintf('%02XF0 %s', lengthByte, data);
-        hex.hex = (lengthByte).toString(16).padStart(2, '0').toUpperCase() + " F0 " + data;
+        var data = encodeTarget(regs[1], HP42_CAN_BE_NAME, typeReturned, lengthByte);
+        hex.hex = sprintf('%02XF0 %s', lengthByte.lengthByte, data);
+        hex.hex = (lengthByte.lengthByte).toString(16).padStart(2, '0').toUpperCase() + " F0 " + data;
         return true;
     }
     if (/^clv\s+([^\s].*)$/.test(line)) {
         var regs = line.match(/^clv\s+([^\s].*)$/);
-        var data = encodeTarget(regs[1], HP42_VARIABLE, type, lengthByte);
-        var indirect = ((type & HP42_INDIRECT_RETURNED) != 0);
-        if (type & HP42_NAME_RETURNED) {
+        var data = encodeTarget(regs[1], HP42_VARIABLE, typeReturned, lengthByte);
+        var indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) != 0);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             var opcode = (indirect ? 'B8' : 'B0');
-            hex.hex = `${lengthByte.toString(16).toUpperCase().padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${(lengthByte.lengthByte).toString(16).toUpperCase().padStart(2, '0')} ${opcode} ${data}`;
             return true;
         }
-        if (type & HP42_0099_RETURNED) {
+        if (typeReturned.typeReturned & HP42_0099_RETURNED) {
             hex.hex = 'F2D8' + data.toString(16).padStart(2, '0').toUpperCase();
             return true;
         }
-        if (type & HP42_STACK_RETURNED) {
+        if (typeReturned.typeReturned & HP42_STACK_RETURNED) {
             hex.hex = 'F2D8' + data.toString(16).padStart(2, '0').toUpperCase();
             return true;
         }
@@ -679,42 +684,59 @@ function encodeHP41extensions(line, hex) {
 
 function encodeSOLVERmenu(line, hex) {
     hex.hex = "";
-    if (/^(mvar|pgmslv|solve)\s+([^\s].*)$/.test(line)) {
-        let cmd = line.match(/^(mvar|pgmslv|solve)\s+([^\s].*)$/);
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
+    let cmdRegex = /^(mvar|pgmslv|solve)\s+([^ ].*)$/i; // i flag for case-insensitivity
+    let cmd = line.match(cmdRegex);
+    if (cmdRegex.test(line)) {
         let initial = cmd[1][0].toUpperCase();
         if (initial === 'M') {
-            let data = encodeTarget(cmd[2], HP42_CAN_BE_NAME, type, lengthByte);
-            hex.hex = `${lengthByte.toString(16).toUpperCase()}90 ${data}`;
+            let data = encodeTarget(cmd[2], HP42_CAN_BE_NAME, typeReturned, lengthByte);
+            hex.hex = (lengthByte.lengthByte).toString(16).padStart(2, '0').toUpperCase() + '90' + data;
+            console.log("testing4", hex.hex)
             return true;
         }
-        let data = encodeTarget(cmd[2], HP42_VARIABLE, type, lengthByte);
-        if (type & HP42_NAME_RETURNED) {
-            let opcode = (initial === 'P') ? ((type & HP42_INDIRECT_RETURNED) ? 'BD' : 'B5') : ((type & HP42_INDIRECT_RETURNED) ? 'BF' : 'B7');
-            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+        console.log("testing5")
+
+        let data = encodeTarget(cmd[2], HP42_VARIABLE, typeReturned, lengthByte);
+        console.log("testing6")
+
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
+            console.log("testing7")
+
+            let opcode = (initial === 'P') ? ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) ? 'BD' : 'B5') : ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) ? 'BF' : 'B7');
+            hex.hex = (lengthByte.lengthByte).toString(16).padStart(2, '0').toUpperCase() + opcode + data;
         } else {
+            console.log("testing8")
+
             let opcode = (initial === 'P') ? 'F2E9' : 'F2EB';
-            hex.hex = `${opcode} ${data.toString(16).toUpperCase()}`;
+            hex.hex = opcode + data.toString(16).padStart(2, '0').toUpperCase();
         }
+        console.log("hex value1:", hex.hex)
         return true;
     }
+    console.log("hex value2:", hex.hex)
+
     return false;
 }
 
 function encodeINTEGmenu(line, hex) {
     hex.hex = "";
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     if (line.match(/^(pgmint|integ)\s+([^\s].*)$/) !== null) {
         var cmd = line.match(/^(pgmint|integ)\s+([^\s].*)$/);
         var op = cmd[1].toUpperCase();
-        var data = encodeTarget(cmd[2], HP42_VARIABLE, type, lengthByte);
-        var indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
+        var data = encodeTarget(cmd[2], HP42_VARIABLE, typeReturned, lengthByte);
+        var indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) !== 0);
         var isPGMINT = (op === 'PGMINT');
-        if (type & HP42_NAME_RETURNED) {
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             if (isPGMINT) {
                 var opcode = indirect ? 'BC' : 'B4';
             } else {
                 var opcode = indirect ? 'BE' : 'B6';
             }
-            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${(lengthByte.lengthByte).toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
             var opcode = isPGMINT ? 'E8' : 'EA';
             hex.hex = `F2${opcode} ${data.toString(16).padStart(2, '0')}`;
@@ -727,17 +749,19 @@ function encodeINTEGmenu(line, hex) {
 
 function encodeMATRIXmenu(l, hex) {
     hex.hex = "";
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     if (/^(dim|index|editn)\s+([^\s].*)$/.test(l)) {
-        data = encodeTarget(cmd[2], HP42_VARIABLE, type, lengthByte);
+        data = encodeTarget(cmd[2], HP42_VARIABLE, typeReturned, lengthByte);
         op = cmd[1].toUpperCase();
-        indirect = ((type & HP42_INDIRECT_RETURNED) != 0);
-        if (type & HP42_NAME_RETURNED) {
+        let indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) != 0);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             switch (op) {
                 case 'DIM': opcode = indirect ? 'CC' : 'C4'; break;
                 case 'EDITN': opcode = indirect ? 'CE' : 'C6'; break;
                 default: opcode = indirect ? '8F' : '87';
             }
-            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${(lengthByte.lengthByte).toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
             switch (op) {
                 case 'DIM': opcode = 'EC'; break;
@@ -746,17 +770,81 @@ function encodeMATRIXmenu(l, hex) {
             }
             hex.hex = `F2${opcode} ${data.toString(16).padStart(2, '0')}`;
         }
+    } else {
+        let op = l.toUpperCase();
+        let found = true;
+        switch (op) {
+            case 'CROSS':
+                hex.hex = 'A6CA';
+                break;
+            case 'DET':
+                hex.hex = 'A6CC';
+                break;
+            case 'DOT':
+                hex.hex = 'A6CB';
+                break;
+            case 'GETM':
+                hex.hex = 'A6E8';
+                break;
+            case 'EDIT':
+                hex.hex = 'A6E1';
+                break;
+            case 'INVRT':
+                hex.hex = 'A6CE';
+                break;
+            case 'NEWMAT':
+                hex.hex = 'A6DA';
+                break;
+            case 'PUTM':
+                hex.hex = 'A6E9';
+                break;
+            case 'RCLEL':
+                hex.hex = 'A6D7';
+                break;
+            case 'RCLIJ':
+                hex.hex = 'A6D9';
+                break;
+            case 'STOEL':
+                hex.hex = 'A6D6';
+                break;
+            case 'STOIJ':
+                hex.hex = 'A6D8';
+                break;
+            case 'TRANS':
+                hex.hex = 'A6C9';
+                break;
+            case 'UVEC':
+                hex.hex = 'A6CD';
+                break;
+            case 'I+':
+                hex.hex = 'A6D2';
+                break;
+            case 'I-':
+                hex.hex = 'A6D3';
+                break;
+            case 'J+':
+                hex.hex = 'A6D4';
+                break;
+            case 'J-':
+                hex.hex = 'A6D5';
+                break;
+            default:
+                return false;
+        }
     }
+    return true;
 }
 
 function encodeSTATmenu(l, hex) {
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     hex.hex = "";
     if (/^(Σ|sum|\\\\gs)reg\s+([^\s].*)$/.test(l)) {
         // ΣREG
         var cmd = l.match(/^(Σ|sum|\\\\gs)reg\s+([^\s].*)$/);
-        var data = encodeTarget(cmd[2], HP42_0099, type, lengthByte);
-        if (type & HP42_NAME_RETURNED) {
-            hex.hex = `${lengthByte.toString(16).padStart(2, '0')}D B${data}`;
+        var data = encodeTarget(cmd[2], HP42_0099, typeReturned, lengthByte);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
+            hex.hex = `${(lengthByte.lengthByte).toString(16).padStart(2, '0')}D B${data}`;
         }
         else {
             hex.hex = `99${data.toString(16).padStart(2, '0')}`;
@@ -858,10 +946,12 @@ function encodeCONVERTmenu(l, hex) {
 }
 
 function encodeFLAGSmenu(l, hex) {
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     hex.hex = "";
     if (/^(sf|cf|fs[?]|fc[?]|fs[?]c|fc[?]c)\s+([^\s].*)$/.test(l)) {
         let cmd = l.match(/^(sf|cf|fs[?]|fc[?]|fs[?]c|fc[?]c)\s+([^\s].*)$/);
-        let data = encodeTarget(cmd[2], HP42_0099, type, lengthByte);
+        let data = encodeTarget(cmd[2], HP42_0099, typeReturned, lengthByte);
         let op = cmd[1].toUpperCase();
         let opcode;
         switch (op) {
@@ -872,8 +962,8 @@ function encodeFLAGSmenu(l, hex) {
             case 'FS?C': opcode = 'AA'; break;
             default: opcode = 'AB'; break;
         }
-        if (type & HP42_NAME_RETURNED) {
-            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
+            hex.hex = `${(lengthByte.lengthByte).toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
             hex.hex = `${opcode} ${data.toString(16).padStart(2, '0')}`;
         }
@@ -883,7 +973,6 @@ function encodeFLAGSmenu(l, hex) {
 }
 
 function encodePROBmenu(l, hex) {
-    console.log("encodePROBmenu:", l)
     hex.hex = "";
     var u = l.toUpperCase();
     switch (u) {
@@ -916,6 +1005,8 @@ function encodeASSIGN(l, hex) {
 
 function encodePGMFCNmenu(l, hex) {
     hex.hex = "";
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     var u = l.toUpperCase();
     var found = true;
     switch (u) {
@@ -934,8 +1025,8 @@ function encodePGMFCNmenu(l, hex) {
     }
     if (found) return TRUE;
     if (/^tone\s+([^\s].*)$/.test(l)) {
-        var data = encodeTarget(cmd[1], HP42_09, type, lengthByte);
-        if (type & HP42_NAME_RETURNED) {
+        var data = encodeTarget(cmd[1], HP42_09, typeReturned, lengthByte);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             hex.hex = `${lengthByte.toString(16).padStart(2, '0')}${byte.toString(16).padStart(2, '0')}${data}`;
         } else {
             hex.hex = `${opcode}${data.toString(16).padStart(2, '0')}`;
@@ -945,9 +1036,9 @@ function encodePGMFCNmenu(l, hex) {
     }
     // INPUT/VIEW/ISG/DSE?
     if (/^(input|view|isg|dse)\s+([^\s].*)$/.test(l)) {
-        var data = encodeTarget(cmd[2], HP42_STORAGE_TARGET, type, lengthByte);
-        var indirect = ((type & HP42_INDIRECT_RETURNED) != 0);
-        if (type & HP42_NAME_RETURNED) {
+        var data = encodeTarget(cmd[2], HP42_STORAGE_TARGET, typeReturned, lengthByte);
+        var indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) != 0);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             switch (cmd[1].toUpperCase()) {
                 case 'INPUT':
                     byte = 0xc5;
@@ -962,7 +1053,7 @@ function encodePGMFCNmenu(l, hex) {
                     byte = 0x97;
             }
             if (indirect) byte += 0x08;
-            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${byte.toString(16).padStart(2, '0')} ${data}`;
+            hex.hex = `${(lengthByte.lengthByte).toString(16).padStart(2, '0')} ${byte.toString(16).padStart(2, '0')} ${data}`;
         } else {
             switch (cmd[1].toUpperCase()) {
                 case 'INPUT':
@@ -983,11 +1074,11 @@ function encodePGMFCNmenu(l, hex) {
         return true;
     }
     if (/^varmenu\s+([^\s].*)$/.test(l)) {
-        var data = encodeTarget(cmd[1], HP42_VARIABLE, type, lengthByte);
-        var indirect = (type & HP42_INDIRECT_RETURNED) != 0;
-        if (type & HP42_NAME_RETURNED) {
+        var data = encodeTarget(cmd[1], HP42_VARIABLE, typeReturned, lengthByte);
+        var indirect = (typeReturned.typeReturned & HP42_INDIRECT_RETURNED) != 0;
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             var opcode = indirect ? 'C9' : 'C1';
-            hex.hex = `${lengthByte.toString(16).padStart(2, '0')} ${opcode} ${data}`;
+            hex.hex = `${(lengthByte.lengthByte).toString(16).padStart(2, '0')} ${opcode} ${data}`;
         } else {
             hex.hex = `F2F8${data.toString(16).padStart(2, '0')}`;
         }
@@ -997,11 +1088,11 @@ function encodePGMFCNmenu(l, hex) {
     if (/^key\s+([1-9])\s+(xeq|gto)\s+([^\s].*)$/.test(l)) {
         var key = parseInt(cmd[1]);
         var jump = cmd[2].toUpperCase();
-        var data = encodeTarget(cmd[3], HP42_BRANCH_TARGET, type, lengthByte, 13);
-        var indirect = (type & HP42_INDIRECT_RETURNED) != 0;
-        if (type & HP42_NAME_RETURNED) {
+        var data = encodeTarget(cmd[3], HP42_BRANCH_TARGET, typeReturned, lengthByte, 13);
+        var indirect = (typeReturned.typeReturned & HP42_INDIRECT_RETURNED) != 0;
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             var opcode = 0xc2 + (indirect ? 0x08 : 0) + (jump == 'GTO' ? 1 : 0);
-            hex.hex = `${(++lengthByte).toString(16).padStart(2, '0')} ${opcode} ${key} ${data}`;
+            hex.hex = `${(++(lengthByte.lengthByte)).toString(16).padStart(2, '0')} ${opcode} ${key} ${data}`;
         } else {
             var opcode = jump == 'GTO' ? 'E3' : 'E2';
             hex.hex = `F3${opcode} ${key.toString(16).padStart(2, '0')} ${data.toString(16).padStart(2, '0')}`;
@@ -1028,7 +1119,8 @@ function encodePGMFCNmenu(l, hex) {
 function encodePRINTmenu(l, hex) {
     hex.hex = "";
     let u = l.toUpperCase();
-    let found = true;
+    let found = true; let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     switch (u) {
         case 'PRSUM':
         case 'PR\\GS':
@@ -1078,11 +1170,11 @@ function encodePRINTmenu(l, hex) {
     // let cmd = l.match(/^prv\s+([^\s].*)$/);
     // if (cmd !== null) {
     if (/^prv\s+([^\s].*)$/.test(l)) {
-        let data = encodeTarget(cmd[1], HP42_VARIABLE, type, lengthByte);
-        let indirect = ((type & HP42_INDIRECT_RETURNED) !== 0);
-        if (type & HP42_NAME_RETURNED) {
+        let data = encodeTarget(cmd[1], HP42_VARIABLE, typeReturned, lengthByte);
+        let indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) !== 0);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             let opcode = indirect ? 'B9' : 'B1';
-            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+            hex.hex = `${(lengthByte.lengthByte).toString(16).toUpperCase()} ${opcode} ${data}`;
         }
         else {
             hex.hex = `F2D9${data.toString(16).toUpperCase()}`;
@@ -1096,6 +1188,8 @@ function encodeMiscFuncs(l, hex) {
     hex.hex = "";
     let u = l.toUpperCase();
     let found = true;
+    let typeReturned = { "typeReturned": "" };
+    let lengthByte = { "lengthByte": "" };
     switch (u) {
         // Misc alpha functions?
         case 'ALENG': hex.hex = 'A641'; break;
@@ -1163,15 +1257,15 @@ function encodeMiscFuncs(l, hex) {
     if (found) return true;
     if (/^a(sto|rcl)\s+([^\\s].*)$/.test(l)) {
         let isSTO = (cmd[1].toUpperCase() == 'STO');
-        let data = encodeTarget(cmd[2], HP42_STORAGE_TARGET, type, lengthByte);
-        let indirect = ((type & HP42_INDIRECT_RETURNED) != 0);
-        if (type & HP42_NAME_RETURNED) {
+        let data = encodeTarget(cmd[2], HP42_STORAGE_TARGET, typeReturned, lengthByte);
+        let indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) != 0);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             if (isSTO) {
                 let opcode = indirect ? 'BA' : 'B2';
             } else {
                 let opcode = indirect ? 'BB' : 'B3';
             }
-            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+            hex.hex = `${(lengthByte.lengthByte).toString(16).toUpperCase()} ${opcode} ${data}`;
         } else {
             let opcode = isSTO ? '9A' : '9B';
             hex.hex = `${opcode} ${data.toString(16).toUpperCase()}`;
@@ -1180,10 +1274,10 @@ function encodeMiscFuncs(l, hex) {
     }
     // X<> ?
     if (/^x<>\s+([^\s].*)$/.test(l)) {
-        let data = encodeTarget(cmd[1], HP42_STORAGE_TARGET, type, lengthByte);
-        if (type & HP42_NAME_RETURNED) {
-            let opcode = (type & HP42_INDIRECT_RETURNED) ? '8E' : '86';
-            hex.hex = `${lengthByte.toString(16).toUpperCase()} ${opcode} ${data}`;
+        let data = encodeTarget(cmd[1], HP42_STORAGE_TARGET, typeReturned, lengthByte);
+        if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
+            let opcode = (typeReturned.typeReturned & HP42_INDIRECT_RETURNED) ? '8E' : '86';
+            hex.hex = `${(lengthByte.lengthByte).toString(16).toUpperCase()} ${opcode} ${data}`;
         } else {
             hex.hex = `CE${data.toString(16).toUpperCase()}`;
         }
