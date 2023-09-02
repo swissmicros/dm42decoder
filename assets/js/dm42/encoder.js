@@ -27,7 +27,7 @@ const HP42_MEM_OP_MULTIPLY = 3;
 const HP42_MEM_OP_DIVIDE = 4;
 const HP42_END = 'C0000D';
 
-var line = 0;
+let line = 0;
 
 function encodeProgram_v(prog, greedyComments = false, translateComments = false) {
     let lfDelimited = prog.replace(/\r/g, "\n").replace(/\r\n/g, "\n");
@@ -44,9 +44,10 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
     try {
         progLines.forEach(function (progLine) {
             line++;
-            var output = encodeLine(progLine, greedyComments, translateComments);
-            var thisLine = {};
+            let output = encodeLine(progLine, greedyComments, translateComments);
+            let thisLine = {};
             thisLine['hex'] = output['hex'];
+            console.log(thisLine.hex)
             thisLine['comment'] = output['comment'];
             thisLine['pc'] = totalBytes.toString(16).toUpperCase().padStart(4, '0');
             returned['lines'].push(thisLine);
@@ -62,14 +63,15 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
         let appendEnd = (rawHex.length < HP42_END.length);
         if (!appendEnd) {
             let pos = rawHex.length - HP42_END.length;
+            console.log("testing", pos)
             let last3bytes = rawHex.substring(pos);
-            appendEnd = (last3bytes !== HP42_END);
+            appendEnd = (last3bytes != HP42_END);
         }
         if (appendEnd) {
             let lastLine = new Object();
             lastLine.hex = HP42_END;
             lastLine.comment = null;
-            lastLine.pc = totalBytes.toString(16).toUpperCase();
+            lastLine.pc = totalBytes.toString(16).toUpperCase().padStart(4, '0');
             totalBytes += HP42_END.length >> 1;
             returned.lines.push(lastLine);
             rawHex += HP42_END;
@@ -79,6 +81,7 @@ function encodeProgram_v(prog, greedyComments = false, translateComments = false
     returned['error'] = error;
     returned['rawhex'] = rawHex;
     returned['bytes'] = totalBytes;
+    console.log("result",returned)
     return returned;
 }
 
@@ -88,9 +91,10 @@ function encodeLine(l, greedyComments, translateComments) {
     var atPos = l.indexOf('@');
 
     let hex;
-    const atPosState = (atPos === -1)
+    let atPosState = (atPos === -1)
     if (atPosState) {//1
         hex = encodeLineEx(l);
+        console.log("encodeLine_testing_l", hex)
     } else {
         let quotePos = l.indexOf('"');
         if (quotePos === -1 || quotePos > atPos) {
@@ -103,9 +107,9 @@ function encodeLine(l, greedyComments, translateComments) {
             let demarcation = greedyComments ? 1 : nbSegments;
             let validSyntaxFound = false;
             while (demarcation >= 1 && demarcation <= nbSegments) {
-                const instrArray = segments.slice(0, demarcation);
-                const commentArray = segments.slice(demarcation);
-                const instr = instrArray.join('@').trim();
+                let instrArray = segments.slice(0, demarcation);
+                let commentArray = segments.slice(demarcation);
+                let instr = instrArray.join('@').trim();
                 comment = (demarcation === nbSegments) ? null : commentArray.join('@');
                 try {
                     hex = encodeLineEx(instr);
@@ -131,7 +135,6 @@ function encodeLine(l, greedyComments, translateComments) {
 }
 
 function encodeLineEx(l) {
-
     l = l.trim();
     if (l === '') return '';
 
@@ -146,6 +149,7 @@ function encodeLineEx(l) {
     let tail5 = l.substring(5);
     let hex = { "hex": "" };
 
+    console.log("encodeLineEx_testing_l", l)
     if (encodeLBL(l, hex)) {
         return hex.hex;
     }
@@ -393,9 +397,12 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             indirect = false;
         } else indirect = (parts[1].length > 0);
         if (indirect && ((allowed & HP42_ALL_INDIRECT) === 0)) {
+            console.log("target1")
             bombOut_e("Indirect target '" + target + "' not allowed");
         }
         if (parts[2][0] === '"') {
+            console.log("target2")
+
             if ((!indirect && !(allowed & HP42_CAN_BE_NAME)) || (indirect && !(allowed & HP42_CAN_BE_IND_NAME))) {
                 bombOut_e("Cannot use (indirect) variable/label");
             }
@@ -409,6 +416,8 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             return hex;
         }
         if ((parts[2].length === 1) && (parts[2].charCodeAt(0) >= 0x30) && (parts[2].charCodeAt(0) <= 0x39)) {
+            console.log("target3")
+
             if (indirect) bombOut_e("Indirect single digit not allowed");
             if (!(allowed & HP42_CAN_BE_SINGLE_DIGIT)) {
                 bombOut_e("Single digit target cannot be used");
@@ -417,6 +426,8 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             return parseInt(parts[2]);
         }
         if (/^\d\d$/i.test(parts[2])) {
+            console.log("target4")
+
             console.log("target4\n")
             if ((indirect && !(allowed & HP42_CAN_BE_IND_0099)) | (!indirect && !(allowed & HP42_CAN_BE_0099))) {
                 bombOut_e("Cannot use (indirect) register/label number");
@@ -426,6 +437,9 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
         }
         // Nope. Maybe a stack register?
         if (/^(st\s+)?([lxyzt])$/i.test(parts[2])) {
+            let register = parts[2].match(/^(st\s+)?([lxyzt])$/i)
+            console.log("target5")
+
             if ((indirect && !(allowed & HP42_CAN_BE_IND_STACK)) || (!indirect && !(allowed & HP42_CAN_BE_STACK))) {
                 bombOut_e("Cannot use (indirect) stack register");
             }
@@ -455,6 +469,8 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
         // Must be a local label
         if (indirect) bombOut_e("Indirect local label not allowed");
         if (allowed & HP42_CAN_BE_LCLBL) {
+            console.log("target6")
+
             byte = parts[2].charCodeAt(0);
             if (byte >= 0x61)
                 byte += 0x1a;
@@ -471,7 +487,9 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
 }
 
 function encodeNumber(str) {//1
+    console.log("encodeNumber_testing_l", str)
     if (/^[-+]?(\d*\.)?\d+([eEᴇ][+-]?\d+)?$/i.test(str)) {
+        console.log("encodeNumber")
         let hex = '';
         while (str.length > 0) {
             let c = str.substring(0, 1);
@@ -1099,7 +1117,6 @@ function encodePGMFCNmenu(l, hex) {
         } else {
             let opcode = ((jump == 'GTO') ? 'E3' : 'E2');
             hex.hex = 'F3' + opcode + key.toString(16).padStart(2, '0').toUpperCase() + data.toString(16).padStart(2, '0').toUpperCase();
-            console.log("-=-=-=-=",hex.hex)
         }
         return true;
     }
@@ -1261,15 +1278,19 @@ function encodeMiscFuncs(l, hex) {
         default: found = false;
     }
     if (found) return true;
-    if (/^a(sto|rcl)\s+([^\\s].*)$/i.test(l)) {
+    // ARCL/ASTO?
+    if (/^a(sto|rcl)\s+([^\s].*)$/i.test(l)) {
+        let cmd = l.match(/^a(sto|rcl)\s+([^\s].*)$/i);
         let isSTO = (cmd[1].toUpperCase() == 'STO');
+        console.log("======", cmd[2])
         let data = encodeTarget(cmd[2], HP42_STORAGE_TARGET, typeReturned, lengthByte);
         let indirect = ((typeReturned.typeReturned & HP42_INDIRECT_RETURNED) != 0);
         if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
+            let opcode = '';
             if (isSTO) {
-                let opcode = indirect ? 'BA' : 'B2';
+                opcode = indirect ? 'BA' : 'B2';
             } else {
-                let opcode = indirect ? 'BB' : 'B3';
+                opcode = indirect ? 'BB' : 'B3';
             }
             hex.hex = (lengthByte.lengthByte).toString(16).padStart(2, '0') + opcode + data;
         } else {
@@ -1280,6 +1301,7 @@ function encodeMiscFuncs(l, hex) {
     }
     // X<> ?
     if (/^x<>\s+([^\s].*)$/i.test(l)) {
+        let cmd = l.match(/^x<>\s+([^\s].*)$/i)
         let data = encodeTarget(cmd[1], HP42_STORAGE_TARGET, typeReturned, lengthByte);
         if (typeReturned.typeReturned & HP42_NAME_RETURNED) {
             let opcode = (typeReturned.typeReturned & HP42_INDIRECT_RETURNED) ? '8E' : '86';

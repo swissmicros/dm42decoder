@@ -99,9 +99,13 @@ function codepoint(cp) {
 
 
 function char(code) {
+    console.log("_+_+_+_+_+_+_+_")
+
     if (code < 0x20) {
+        console.log("3234;")
         return String.fromCodePoint(controlChars[code]);
     } else {
+        console.log("+++++++")
         return String.fromCodePoint(replaceChar(code).charCodeAt(0));
     }
 }
@@ -140,6 +144,7 @@ function translateString(str) {
             translated += String.fromCharCode(chr);
         }
         else {
+            console.log("_+_+_+_+_+_+_+_")
             let index = controlChars.indexOf(chr);
             if (index !== -1) {
                 translated += String.fromCharCode(index);
@@ -149,33 +154,3 @@ function translateString(str) {
     }
     return translated;
 }
-
-// function translateString(str) {
-//     if (str.length === 0) return '';
-//     str = UTF8Equivalent(str);
-//     let translated = '';
-  
-//     const encoder = new TextEncoder('utf-16be');
-//     const decoder = new TextDecoder('utf-16be');
-  
-//     while (str.length > 0) {
-//       const firstChar = str.slice(0, 1);
-//       const encoded = encoder.encode(firstChar);
-//       const c = new DataView(encoded.buffer).getUint16(0, false); // false for big-endian
-//       console.log(c);
-  
-//       const chr = backReplaceChar(c);
-//       str = str.slice(1);
-  
-//       if (chr >= 0x0020 && chr <= 0x007f) {
-//         translated += String.fromCharCode(chr);
-//       } else {
-//         const index = controlChars.indexOf(chr);
-//         if (index !== -1) {
-//           translated += String.fromCharCode(index);
-//         }
-//       }
-//     }
-//     console.log('result:' + translated + '()');
-//     return translated;
-// }
