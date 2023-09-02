@@ -86,7 +86,6 @@ function download() {
   var postData = JSON.stringify({ hex: hexdata });
   let parsedData = JSON.parse(postData);
   if (parsedData == null) {
-    console.log("download:", null);
     badRequest("Unable to parse data posted");
   }
   else if (!parsedData.hasOwnProperty('hex')) {
@@ -94,7 +93,6 @@ function download() {
   }
   else {
     let hex = parsedData.hex;
-    console.log("hex", hex)
     if ((hex.length & 0x0001) === 1) {
       badRequest("Odd number of hex digits posted");
     } else if (!(/[^\da-e]/.test(hex))) {
@@ -107,7 +105,6 @@ function download() {
       // file_put_contents(filename, rawData);
     }
   }
-  console.log("result", JSON.stringify(response));
   // Header('Content-Type: application/json');
   // exit(0);
   // $.post("download.php", postData, fileGenerated).fail(failGenerate);
@@ -236,6 +233,7 @@ function encodeProgram() {
       status_val = decodeWithComments(encoded['lines'], encoded['rawhex']);
       let listingText = status_val["listing"].join("\n");
       $('#dm42listing').val(listingText);
+      console.log(status_val.pc)
       $('#dm42pc').val(status_val["pc"].join("\n"));
       $('#dm42code').val(status_val["hex"].join("\n"));
       prgEncoded(status_val)
@@ -252,7 +250,6 @@ function clearStatus() {
 }
 
 function prgEncoded(rx) {
-  console.log("rx", rx);
   if (rx.success) {
     $("#statusmessage").text("Status: OK");
     var listing = rx.listing.join("\n");

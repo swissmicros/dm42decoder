@@ -72,12 +72,10 @@ function decodeWithComments(lines, rawhex) {
                 bytesInPrgm = 0;
                 prgmLine = 1;
             }
-
             if (!thisLine.hex.length) {
                 // ...and if there's no comment then skip it
                 if (thisLine.comment === null) continue;
                 // ...but if there is a comment then add it
-
                 listing.push('@ ' + thisLine.comment);
                 program.push('');
                 pc.push('');
@@ -89,12 +87,13 @@ function decodeWithComments(lines, rawhex) {
             let bytesUsed = { "bytesUsed": 0 };
             var instruction = decodeInstruction(bytesUsed);
             program.push(instruction);
-            pc.push(bytesInPrgm.toString(16).padStart(4, '0'));
+            pc.push(bytesInPrgm.toString(16).padStart(4, '0').toUpperCase());
             hex.push(thisLine.hex);
+            let spacer = '';
             if (instruction.length > 4 && instruction.substring(0, 4) == 'LBL ') {
-                var spacer = String.fromCharCode(HP42_LBLARROW);
+                spacer = char(HP42_LBLARROW);
             } else {
-                var spacer = ' ';
+                spacer = ' ';
             }
 
             var listingLine = prgmLine.toString().padStart(2, '0') + spacer + instruction;
@@ -238,14 +237,13 @@ function __decodeHex(hexData) {
             let hex_temp = rawHex.substring(oldPC << 1, (oldPC << 1) + (bytesUsed.bytesUsed << 1));
             hex.push(hex_temp);
             hex_temp = ""
-            var spacer;
+            let spacer = '';
             if (instruction.length > 4 && instruction.substring(0, 4) === 'LBL ') {
                 spacer = char(HP42_LBLARROW); // Assuming HP42_LBLARROW is a constant
             } else {
                 spacer = ' ';
             }
-            // const spacer = isLblInstruction ? '→' : ' ';
-            listing.push(`${(prgmLine++).toString().padStart(2, '0')}${spacer}${instruction}`);
+            listing.push((prgmLine++).toString().padStart(2, '0') + spacer + instruction);
 
             if (instruction === 'END') {
                 listing[lastIntroLine] = `00 { ${bytesInPrgm}-Byte Prgm }`;
@@ -379,10 +377,10 @@ function decodeNumber() {
 function decodeSingleByte() {
     var byte = popByte();
     if (byte === 0x00) return "NULL";
-    if (byte < 0x10) return 'LBL' + (byte - 1).toString().padStart(2, '0');
+    if (byte < 0x10) return 'LBL ' + (byte - 1).toString().padStart(2, '0');
     if (byte < 0x1d) return decodeNumber(byte);
-    if (byte < 0x30) return 'RCL' + (byte & 0x0f).toString().padStart(2, '0');
-    if (byte < 0x40) return 'STO' + (byte & 0x0f).toString().padStart(2, '0');
+    if (byte < 0x30) return 'RCL ' + (byte & 0x0f).toString().padStart(2, '0');
+    if (byte < 0x40) return 'STO ' + (byte & 0x0f).toString().padStart(2, '0');
 
     switch (byte) {
         case 0x40: return '+';
@@ -638,6 +636,8 @@ function decodeKeyName(opcode, length) {
 }
 
 function decodeKeyLabel(opcode) {
+    console.log("234567890", opcode)
+
     let key = popByte();
     let label = popByte();
     if (key === 0x00 || key > 0x09) {
@@ -683,6 +683,7 @@ function decodeTONE(addressByte) {
 }
 
 function decodeTargetByte(byte, allowLocal = false, digits = 2) {
+    console.log("byte", byte)
     let target = ' ';
     let gotTarget = false;
     let indirect = false;
@@ -718,14 +719,8 @@ function decodeTargetByte(byte, allowLocal = false, digits = 2) {
                 target += 'ST L';
                 break;
             default: {
-                // let formatString = `%0${digits}d`;
-                // target += formatString.replace('%d', byte.toString().padStart(digits, '0'));
-
-                // let formatString = `%%0${digits}d`;
-                // target += sprintf(formatString, byte);
-                // const formatString = `%0${digits}d`;
-                // target += formatString.replace('%d', byte);
-                target += byte.toString().padStart(digits, ' ')
+                let formatString = `%0${digits}d`;
+                target = target + formatString.replace(/%0(\d+)d/, (_, n) => String(byte).padStart(n, '0'));
             }
         }
     }
