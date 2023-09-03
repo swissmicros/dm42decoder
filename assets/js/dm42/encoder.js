@@ -383,7 +383,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
     lengthByte.lengthByte = '';
     const regex = /^(ind\s+)?("(.*)"|\d\d?|(st\s+)?([lxyzt])|[A-Ja-e])/i;
     if (regex.test(target)) {
-        console.log("target big condition 1")
         let parts = target.match(regex);
         let indirect = false;
         if (parts[1] == undefined) {
@@ -420,8 +419,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
         }
         if (/^\d\d$/i.test(parts[2])) {
             console.log("target4")
-
-            console.log("target4\n")
             if ((indirect && !(allowed & HP42_CAN_BE_IND_0099)) | (!indirect && !(allowed & HP42_CAN_BE_0099))) {
                 bombOut_e("Cannot use (indirect) register/label number");
             }
@@ -480,7 +477,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
 }
 
 function encodeNumber(str) {//1
-    console.log("encodeNumber_testing_l", str)
     if (/^[-+]?(\d*\.)?\d+([eEᴇ][+-]?\d+)?$/i.test(str)) {
         console.log("encodeNumber")
         let hex = '';
@@ -615,7 +611,6 @@ function encodeDISPmenu(line, hex) {
         return true;
     }
     if (line.match(/^rdx([.,])$/i) !== null) {
-        console.log("encodeDISPemnu->")
         let regs = line.match(/^rdx([.,])$/i);
         hex.hex = 'A25' + ((regs[1] == '.') ? 'B' : 'C');
         return true;
@@ -841,7 +836,6 @@ function encodeMATRIXmenu(l, hex) {
 }
 
 function encodeSTATmenu(l, hex) {
-    console.log("================================")
     let typeReturned = { "typeReturned": "" };
     let lengthByte = { "lengthByte": "" };
     hex.hex = "";
@@ -1004,7 +998,6 @@ function encodeASSIGN(l, hex) {
     let lengthByte2 = { "lengthByte": "" };
     hex.hex = "";
     if (/^assign\s+(.+[^\s])\s+to\s+([^\s].*)$/i.test(l)) {
-        console.log("============")
         let cmd = l.match(/^assign\s+(.+[^\s])\s+to\s+([^\s].*)$/i);
         let data1 = encodeTarget(cmd[1], HP42_CAN_BE_NAME, typeReturned1, lengthByte1, 13);
         let data2 = encodeTarget(cmd[2], HP42_CAN_BE_0099, typeReturned2, lengthByte2);

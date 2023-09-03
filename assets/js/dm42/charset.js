@@ -99,13 +99,10 @@ function codepoint(cp) {
 
 
 function char(code) {
-    console.log("_+_+_+_+_+_+_+_")
 
     if (code < 0x20) {
-        console.log("3234;")
         return String.fromCodePoint(controlChars[code]);
     } else {
-        console.log("+++++++")
         return String.fromCodePoint(replaceChar(code).charCodeAt(0));
     }
 }
@@ -144,11 +141,9 @@ function translateString(str) {
             translated += String.fromCharCode(chr);
         }
         else {
-            console.log("_+_+_+_+_+_+_+_")
             let index = controlChars.indexOf(chr);
             if (index !== -1) {
                 translated += String.fromCharCode(index);
-                console.log("=======", translated);
             }
         }
     }
