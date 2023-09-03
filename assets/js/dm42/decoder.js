@@ -33,10 +33,10 @@ const HP42_BLOB = 31;
 const HP42_POWER = 94;
 
 const END = 'C0000D';
-var rawData;
-var rawHex = "";
-var programCounter;
-var programLength;
+let rawData;
+let rawHex = "";
+let programCounter;
+let programLength;
 
 function decodeWithComments(lines, rawhex) {
     rawData = hex2bin(rawhex);
@@ -601,19 +601,24 @@ function decodeText() {
 
 function readStringLiteral(strLength) {
     if (strLength == 0) return '""';
-    var strChars = [];
-    for (var i = 1; i <= strLength; i++) strChars.push(popByte());
+    let strChars = [];
+    for (let i = 1; i <= strLength; i++) strChars.push(popByte());
+    let result = '';
     if (strChars[0] == 0x7F) {
-        var result = char(0x7f) + "\"";
+        result = char(0x7f) + "\"";
         strChars.shift();
     } else {
-        var result = '"';
+        result = '"';
     }
     strChars.forEach(function (strChar) {
         result += char(strChar);
     });
     result += '"';
-    result = result.replace("\x0a", "[LF]").replace("\x1b", "[ESC]");
+    result = result.replace(/\x1b/g, "[ESC]");
+
+    // Replace \x0a with [LF]
+    result = result.replace(/\x0a/g, "[LF]");
+    // result = result.replace("\x0a", "[LF]").replace("\x1b", "[ESC]");
     return result;
 }
 
@@ -645,8 +650,8 @@ function decodeKeyLabel(opcode) {
 }
 
 function decode2Byte() {
-    var opcode = popByte();
-    var addressByte = popByte();
+    let opcode = popByte();
+    let addressByte = popByte();
     switch (opcode) {
         case 0x90: return 'RCL' + decodeTargetByte(addressByte);
         case 0x91: return 'STO' + decodeTargetByte(addressByte);
@@ -725,7 +730,7 @@ function decodeTargetByte(byte, allowLocal = false, digits = 2) {
 }
 
 function decodeXROM() {
-    var thisByte = popByte();
+    let thisByte = popByte();
     switch (thisByte) {
         case 0xa0: return XROMA0();
         case 0xa1: return XROMA1();
@@ -748,7 +753,7 @@ function XROMString(b1, b2) {
 }
 
 function XROMA0() {
-    var byte = popByte();
+    let byte = popByte();
     switch (byte) {
         // XROM 01
         case 0x61: return 'SINH';
@@ -796,12 +801,12 @@ function XROMA0() {
 }
 
 function XROMA1() {
-    var byte = popByte();
+    let byte = popByte();
     return XROMString(0xa1, byte);
 }
 
 function XROMA2() {
-    var byte = popByte();
+    let byte = popByte();
     switch (byte) {
         // XROM 09
         case 0x59: return 'POLAR';
@@ -832,17 +837,17 @@ function XROMA2() {
 }
 
 function XROMA3() {
-    var byte = popByte();
+    let byte = popByte();
     return XROMString(0xa3, byte);
 }
 
 function XROMA4() {
-    var byte = popByte();
+    let byte = popByte();
     return XROMString(0xa3, byte);
 }
 
 function XROMA5() {
-    var byte = popByte();
+    let byte = popByte();
     switch (byte) {
         // XROM 22
         case 0x87: return 'NOT';
@@ -857,7 +862,7 @@ function XROMA5() {
 }
 
 function XROMA6() {
-    var byte = popByte();
+    let byte = popByte();
     switch (byte) {
         // XROM 24
         case 0x31: return 'AIP';
@@ -921,7 +926,7 @@ function XROMA6() {
 }
 
 function XROMA7() {
-    var byte = popByte();
+    let byte = popByte();
     switch (byte) {
         // XROM 29
         case 0x48: return 'PRA';
@@ -981,12 +986,12 @@ function decodeGlobal() {
 }
 
 function decode3Byte() {
-    var opcode = popByte();
+    let opcode = popByte();
     // ignore the next byte
     popByte();
     // Get the destination
-    var address = (popByte() & 0x7f); // bit 7 is ignored
-    var instruction;
+    let address = (popByte() & 0x7f); // bit 7 is ignored
+    let instruction;
     if ((opcode & 0xf0) == 0xd0)
         instruction = 'GTO';
     else
