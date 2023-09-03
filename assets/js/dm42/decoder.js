@@ -39,9 +39,7 @@ var programCounter;
 var programLength;
 
 function decodeWithComments(lines, rawhex) {
-    console.log("======:", lines)
     rawData = hex2bin(rawhex);
-    console.log("rawData", rawData)
     rawHex = rawhex.toUpperCase();
     programLength = rawhex.length >> 1;
     programCounter = 0;
@@ -58,7 +56,6 @@ function decodeWithComments(lines, rawhex) {
         for (let i = 0; i < lines.length; i++) {
             let thisLine = lines[i];
             if (hadEND && (programCounter < programLength)) {
-                console.log("-------------------------------------")
                 if (hadPrevious) {
                     hex.push('');
                     pc.push('');
@@ -89,7 +86,6 @@ function decodeWithComments(lines, rawhex) {
             // re-decode it
             let bytesUsed = { "bytesUsed": 0 };
             let instruction = decodeInstruction(bytesUsed);
-            console.log("result instruction:", instruction)
             program.push(instruction);
             pc.push(bytesInPrgm.toString(16).padStart(4, '0').toUpperCase());
             hex.push(thisLine.hex);
@@ -101,7 +97,6 @@ function decodeWithComments(lines, rawhex) {
             }
 
             let listingLine = prgmLine.toString().padStart(2, '0') + spacer + instruction;
-            console.log("listLine", listingLine)
             prgmLine += 1;
 
             if (thisLine.comment !== null) {
@@ -131,7 +126,6 @@ function decodeWithComments(lines, rawhex) {
         retVal.success = false;
         retVal.error = e.message;
     }
-    console.log("result_retVal:", retVal.listing[1])
     return retVal;
 }
 
@@ -164,7 +158,6 @@ function decodeHex(hexData) {//1
 }
 
 function __decodeHex(hexData) {
-    console.log("====");
     var bytesInPrgm = 0;
 
     if (hexData.length % 2 !== 0) {//1
@@ -298,11 +291,9 @@ function decodeInstruction(bytesUsed) {
     bytesUsed.bytesUsed = 0;
 
     thisByte = peekByte();
-    console.log("thisByte->", thisByte)
     thisHex = peekHex();
     if (thisByte <= 0x1c) {
         instruction = decodeSingleByte();
-        console.log("testing->>>>>:", instruction)
     } else if (thisByte == 0x1d) {
         instruction = decodeGTOstring();
     } else if (thisByte == 0x1e) {
@@ -321,7 +312,6 @@ function decodeInstruction(bytesUsed) {
         instruction = decode2ByteGTO();
     } else if (thisByte >= 0xc0 && thisByte <= 0xcd) {
         instruction = decodeGlobal();
-        console.log("[][][][][]", instruction)
     } else if (thisByte == 0xce || thisByte == 0xcf) {
         instruction = decode2Byte();
     } else if (thisByte >= 0xd0 && thisByte <= 0xef) {
@@ -333,7 +323,6 @@ function decodeInstruction(bytesUsed) {
     }
 
     bytesUsed.bytesUsed = programCounter - startPC;
-    console.log("instruction->", instruction)
     return instruction;
 }
 
@@ -367,7 +356,6 @@ function bombOut(msg, offset = -1) {
 function decodeNumber() {
     programCounter--;
     let byte = popByte();
-    console.log("byte->>>>>>", byte)
     let number = "";
     while (true) {
         if (byte === 0x00) { break; }
@@ -381,15 +369,12 @@ function decodeNumber() {
             break;
         }
         byte = popByte();
-        console.log("result_byte->>>>>>>>>>>>", byte)
     }
-    console.log("number->>>>>", number)
     return number;
 }
 
 function decodeSingleByte() {
     let byte = popByte();
-    console.log("byte->>>>", byte)
     if (byte === 0x00) return "NULL";
     if (byte < 0x10) return 'LBL ' + (byte - 1).toString().padStart(2, '0');
     if (byte < 0x1d) return decodeNumber();
@@ -605,7 +590,7 @@ function decodeText() {
                 let result;
                 let size = 256 * popByte();
                 size += popByte();
-                result += 'TO' + (size + 1).toString().padStart(2, '0');
+                result = 'SIZE ' + size.toString().padStart(2, '0');
                 return result;
             }
             case 0xf8: return 'VARMENU' + decodeTargetByte(popByte());
@@ -633,12 +618,12 @@ function readStringLiteral(strLength) {
 }
 
 function decodeASSIGN(strLength) {
-    var result = 'ASSIGN ' + readStringLiteral(strLength - 1);
-    var key = popByte();
+    let result = 'ASSIGN ' + readStringLiteral(strLength - 1);
+    let key = popByte();
     if (key > 0x11) {
         bombOut("Invalid TO param");
     }
-    result += 'TO' + (key.toString().padStart(2, '0') + 1);
+    result += ' TO ' + (key + 1).toString().padStart(2, '0');
     return result;
 }
 
@@ -650,7 +635,6 @@ function decodeKeyName(opcode, length) {
 }
 
 function decodeKeyLabel(opcode) {
-    console.log("234567890", opcode)
 
     let key = popByte();
     let label = popByte();
@@ -697,7 +681,6 @@ function decodeTONE(addressByte) {
 }
 
 function decodeTargetByte(byte, allowLocal = false, digits = 2) {
-    console.log("byte", byte)
     let target = ' ';
     let gotTarget = false;
     let indirect = false;
