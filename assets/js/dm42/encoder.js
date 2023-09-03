@@ -997,6 +997,7 @@ function encodeASSIGN(l, hex) {
 }
 
 function encodePGMFCNmenu(l, hex) {
+    
     hex.hex = "";
     let typeReturned = { "typeReturned": "" };
     let lengthByte = { "lengthByte": "" };
@@ -1086,6 +1087,7 @@ function encodePGMFCNmenu(l, hex) {
     }
     // KEYG/KEYX?
     if (/^key\s+([1-9])\s+(xeq|gto)\s+([^\s].*)$/i.test(l)) {
+
         let cmd = l.match(/^key\s+([1-9])\s+(xeq|gto)\s+([^\s].*)$/i);
         let key = parseInt(cmd[1]);
         let jump = cmd[2].toUpperCase();
@@ -1102,6 +1104,8 @@ function encodePGMFCNmenu(l, hex) {
     }
 
     if (/^x(=|#|\\\\#|≠|<|\\\\<=|<=|≤|>|\\\\>=|≥|\\>=|>=)([y0])\?$/i.test(l)) {
+    console.log("--------------")
+        let reg = '/^x(=|#|\\\\#|≠|<|\\\\<=|<=|≤|>|\\\\>=|≥|\\>=|>=)([y0])\?$/i';
         let cmd = l.match(/^x(=|#|\\\\#|≠|<|\\\\<=|<=|≤|>|\\\\>=|≥|\\>=|>=)([y0])\?$/i)
         let zero = cmd[2] == '0';
         switch (cmd[1]) {
@@ -1111,7 +1115,10 @@ function encodePGMFCNmenu(l, hex) {
             case '≠': hex.hex = zero ? '63' : '79'; break;
             case '<': hex.hex = zero ? '66' : '44'; break;
             case '>': hex.hex = zero ? '64' : '45'; break;
-            case '<=':
+            case '<=': /* HP-41 equivalent */
+			case '\\<=':
+            case '≤': hex.hex = zero ? '7B' : '46'; break;
+            default: hex.hex = zero ? 'A25F' : 'A260';
             // HP
         }
         return true;
