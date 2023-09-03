@@ -182,7 +182,6 @@ function encodeLineEx(l) {
     /* E↑X */   if (u === 'E^X' || u === 'E↑X') return '55';
 
     if (/^[-+]?[\.0-9]/.test(l)) {
-        console.log("---------------number")
         return encodeNumber(l);
     }
     /* ******** SECOND ROW */
@@ -203,7 +202,6 @@ function encodeLineEx(l) {
     /* +/- */	    if (u === '+/-' || u === 'CHS') return '54'; /* HP-41 equivalent */
     /* R/S -- STOP */
     if (u === 'STOP' || u === 'R/S') return '84';
-    console.log("---------------start")
 
     if (encodeMODESmenu(l, hex)) return hex.hex;
 
@@ -224,7 +222,6 @@ function encodeLineEx(l) {
 
     /* MATRIX menu */
     if (encodeMATRIXmenu(l, hex)) return hex.hex;
-    console.log("---------------middle")
 
     /* STAT menu */
     if (encodeSTATmenu(l, hex)) return hex.hex;
@@ -250,7 +247,6 @@ function encodeLineEx(l) {
     if (encodeMiscFuncs(l, hex)) return hex.hex;
     /* Last ditch attempt, is it an XROM statement? */
     if (encodeXROM(l, hex)) return hex.hex;
-    console.log("---------------end")
 
     bombOut_e("Invalid instruction '" + l + "'");
 }
@@ -378,7 +374,6 @@ function encodeMemOp(line_v, hex) {//1
 }
 
 function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14) {
-    console.log("target start")
     typeReturned.typeReturned = '';
     lengthByte.lengthByte = '';
     const regex = /^(ind\s+)?("(.*)"|\d\d?|(st\s+)?([lxyzt])|[A-Ja-e])/i;
@@ -389,11 +384,9 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             indirect = false;
         } else indirect = (parts[1].length > 0);
         if (indirect && ((allowed & HP42_ALL_INDIRECT) === 0)) {
-            console.log("target1")
             bombOut_e("Indirect target '" + target + "' not allowed");
         }
         if (parts[2][0] === '"') {
-            console.log("target2")
 
             if ((!indirect && !(allowed & HP42_CAN_BE_NAME)) || (indirect && !(allowed & HP42_CAN_BE_IND_NAME))) {
                 bombOut_e("Cannot use (indirect) variable/label");
@@ -408,7 +401,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             return hex;
         }
         if ((parts[2].length === 1) && (parts[2].charCodeAt(0) >= 0x30) && (parts[2].charCodeAt(0) <= 0x39)) {
-            console.log("target3")
 
             if (indirect) bombOut_e("Indirect single digit not allowed");
             if (!(allowed & HP42_CAN_BE_SINGLE_DIGIT)) {
@@ -418,7 +410,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
             return parseInt(parts[2]);
         }
         if (/^\d\d$/i.test(parts[2])) {
-            console.log("target4")
             if ((indirect && !(allowed & HP42_CAN_BE_IND_0099)) | (!indirect && !(allowed & HP42_CAN_BE_0099))) {
                 bombOut_e("Cannot use (indirect) register/label number");
             }
@@ -428,7 +419,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
         // Nope. Maybe a stack register?
         if (/^(st\s+)?([lxyzt])$/i.test(parts[2])) {
             let register = parts[2].match(/^(st\s+)?([lxyzt])$/i)
-            console.log("target5")
 
             if ((indirect && !(allowed & HP42_CAN_BE_IND_STACK)) || (!indirect && !(allowed & HP42_CAN_BE_STACK))) {
                 bombOut_e("Cannot use (indirect) stack register");
@@ -459,7 +449,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
         // Must be a local label
         if (indirect) bombOut_e("Indirect local label not allowed");
         if (allowed & HP42_CAN_BE_LCLBL) {
-            console.log("target6")
 
             byte = parts[2].charCodeAt(0);
             if (byte >= 0x61)
@@ -478,7 +467,6 @@ function encodeTarget(target, allowed, typeReturned, lengthByte, maxStrLen = 14)
 
 function encodeNumber(str) {//1
     if (/^[-+]?(\d*\.)?\d+([eEᴇ][+-]?\d+)?$/i.test(str)) {
-        console.log("encodeNumber")
         let hex = '';
         while (str.length > 0) {
             let c = str.substring(0, 1);
@@ -554,7 +542,6 @@ function encodeMODESmenu(line, hex) {
 }
 
 function encodeDISPmenu(line, hex) {
-    console.log("encodeDISPmenu_start")
     hex.hex = "";
     let typeReturned = { "typeReturned": "" };
     let lengthByte = { "lengthByte": "" };
@@ -913,7 +900,6 @@ function encodeBASEmenu(l, hex) {
 }
 
 function encodeCONVERTmenu(l, hex) {
-    console.log("deg")
     hex.hex = "";
     let u = l.toUpperCase();
     switch (u) {
