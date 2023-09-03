@@ -233,7 +233,6 @@ function encodeProgram() {
       status_val = decodeWithComments(encoded['lines'], encoded['rawhex']);
       let listingText = status_val["listing"].join("\n");
       $('#dm42listing').val(listingText);
-      console.log(status_val.pc)
       $('#dm42pc').val(status_val["pc"].join("\n"));
       $('#dm42code').val(status_val["hex"].join("\n"));
       prgEncoded(status_val)
