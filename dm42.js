@@ -165,6 +165,9 @@ document.addEventListener('DOMContentLoaded', function() {
   downloadBtn.addEventListener("click", download);
   downloadBtn.disabled = true;
 
+  const downloadListingBtn = document.getElementById("downloadlistingbutton");
+  downloadListingBtn.addEventListener("click", downloadListing);
+
   document.getElementById("clearsource").addEventListener("click", function() {
     document.getElementById("dm42listing").value = "";
     makeDirty();
@@ -229,9 +232,22 @@ function download() {
     badRequest('No hex data posted');
   }
   else {
-    let rawData = hex2bin(hexdata);
-    createAndDownloadFile(rawData, 'text/plain', 'myFile', '.raw');
+    const filename = generateUniqueFileName('dm42_program_', '.raw');
+    createAndDownloadFile(hexdata, 'application/octet-stream', 'dm42_program_', '.raw');
+    showNotification(`Raw file saved as ${filename}`, "success", 3000);
   }
+}
+
+function downloadListing() {
+  const listingText = document.getElementById("dm42listing").value;
+  if (!listingText.trim()) {
+    showNotification("Nothing to download. The listing is empty.", "error", 3000);
+    return;
+  }
+  
+  const filename = generateUniqueFileName('dm42_listing_', '.txt');
+  createAndDownloadFile(listingText, 'text/plain', 'dm42_listing_', '.txt');
+  showNotification(`Listing saved as ${filename}`, "success", 3000);
 }
 
 function generateUniqueFileName(prefix = 'temp', extension = '') {

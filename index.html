@@ -26,20 +26,27 @@
                 <tbody>
                     <tr>
                         <td class="program-col">
-                            <div class="section-header">DM42 Listing</div>
+                            <div class="section-header">Program Listing</div>
                             <div class="textarea-container">
                                 <div class="line-numbers" style="display: none;">1</div>
                                 <textarea id="dm42listing" class="content-textarea" placeholder="Enter program"
                                     spellcheck="false" aria-label="Program Listing Code"></textarea>
                             </div>
                             <div class="button-row">
-                                <button id="encodebutton" data-action="encode"
-                                    aria-label="Encode program to memory dump">
-                                    <span class="button-text">Encode</span>
-                                </button>
-                                <button id="clearsource" aria-label="Clear program listing">
-                                    <span class="button-text">Clear Listing</span>
-                                </button>
+                                <div class="button-row-left">
+                                    <button id="encodebutton" data-action="encode"
+                                        aria-label="Encode program to memory dump">
+                                        <span class="button-text">Encode</span>
+                                    </button>
+                                </div>
+                                <div class="button-row-right">
+                                    <button id="downloadlistingbutton" aria-label="Download DM42 listing as text file">
+                                        <span class="button-text">Download</span>
+                                    </button>
+                                    <button id="clearsource" aria-label="Clear program listing">
+                                        <span class="button-text">Clear Listing</span>
+                                    </button>
+                                </div>
                             </div>
                         </td>
                         <td class="pc-col">
@@ -68,13 +75,20 @@
                                     spellcheck="false" aria-label="RAW Hexadecimal Content"></textarea>
                             </div>
                             <div class="button-row">
-                                <button id="decodebutton" data-action="decode"
-                                    aria-label="Decode RAW content to program">
-                                    <span class="button-text">Decode</span>
-                                </button>
-                                <button id="clearhex" aria-label="Clear RAW content">
-                                    <span class="button-text">Clear Hex</span>
-                                </button>
+                                <div class="button-row-left">
+                                    <button id="decodebutton" data-action="decode"
+                                        aria-label="Decode RAW content to program">
+                                        <span class="button-text">Decode</span>
+                                    </button>
+                                </div>
+                                <div class="button-row-right">
+                                    <button id="downloadbutton" aria-label="Download RAW content as file">
+                                        <span class="button-text">Download</span>
+                                    </button>
+                                    <button id="clearhex" aria-label="Clear RAW content">
+                                        <span class="button-text">Clear Hex</span>
+                                    </button>
+                                </div>
                             </div>
                         </td>
                     </tr>
@@ -87,7 +101,6 @@
 
             <div class="file-operations">
                 <input type="file" id="rawfile" accept=".raw">
-                <button type="button" id="downloadbutton">Download</button>
                 <button id="instructionsBtn">Instructions</button>
                 <button id="historyBtn">Version History</button>
             </div>
