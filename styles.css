@@ -789,7 +789,7 @@ button.loading .button-text:after {
     margin: var(--spacing-md) 0;
 }
 
-.file-upload-header {
+/* .file-upload-header {
     display: flex;
     align-items: center;
     margin-bottom: var(--spacing-md);
@@ -800,7 +800,7 @@ button.loading .button-text:after {
 .file-upload-header h3 {
     margin: 0;
     margin-right: auto;
-}
+} */
 
 .file-name {
     padding: var(--spacing-sm);
@@ -1213,100 +1213,346 @@ select:focus-visible {
     overflow: hidden;
 }
 
-/* Toast progress bar */
-.toast-progress {
-    height: 2px;
-    background-color: rgba(255, 255, 255, 0.2);
-    position: absolute;
-    bottom: 0;
+/* Modal/Popup styles */
+.popup {
+    position: fixed;
+    top: 0;
     left: 0;
-    right: 0;
-}
-
-.toast-progress .progress-bar {
-    height: 100%;
-    background-color: rgba(255, 255, 255, 0.7);
-    transition: width 50ms linear;
-}
-
-/* Improve toast appearance */
-.toast {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
-}
-
-.toast.show {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.toast:not(.show) {
-    opacity: 0;
-    transform: translateY(-100%);
-}
-
-/* Textarea styling */
-.listing {
     width: 100%;
-    height: 300px !important; /* Increased from 480px */
-    overflow-y: scroll;
-    overflow-x: scroll;
-    resize: vertical;
-    font-family: monospace;
-    font-size: 13px;
-    line-height: 14px;
-    font-weight: normal;
-    padding: 10px;
-    border-radius: var(--border-radius);
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition-speed), visibility var(--transition-speed);
+}
+
+.popup:not(.hidden) {
+    opacity: 1;
+    visibility: visible;
+}
+
+.popup-content {
     background-color: var(--bg-color);
-    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh;
+    overflow-y: auto;
+    transform: translateY(-20px);
+    opacity: 0;
+    transition: transform var(--transition-speed), opacity var(--transition-speed);
 }
 
-.listing:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.2rem rgba(33, 150, 243, 0.25);
+.popup:not(.hidden) .popup-content {
+    transform: translateY(0);
+    opacity: 1;
 }
 
-/* Status message styling */
-#statusmessage.alert-success {
-    background-color: #d4edda;
-    border-color: #c3e6cb;
-    color: #155724;
-    font-family: monospace;
+.popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-bottom: 1px solid var(--border-color);
 }
 
-#statusmessage.alert-danger {
-    background-color: #f8d7da;
-    border-color: #f5c6cb;
-    color: #721c24;
-    font-family: monospace;
+.popup-header h2 {
+    margin: 0;
+    color: var(--primary-color);
+    font-size: 1.5rem;
 }
 
-#statusmessage.alert-info {
-    background-color: #e9ecef;
-    border-color: #dee2e6;
-    color: #383d41;
-    font-family: monospace;
+.popup-body {
+    padding: var(--spacing-lg);
+    overflow-y: auto;
+    max-height: 70vh;
 }
 
-/* Status text colors */
-#statusmessage .text-success {
-    color: #155724 !important;
-    font-weight: 500;
+/* Close button */
+.close-btn {
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-light);
+    transition: color var(--transition-speed);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
 }
 
-#statusmessage .text-danger {
-    color: #721c24 !important;
-    font-weight: 500;
+.close-btn:hover {
+    color: var(--text-color);
+    background-color: rgba(0, 0, 0, 0.1);
 }
 
-/* Error message code formatting */
-#statusmessage code {
-    background-color: rgba(0, 0, 0, 0.05);
+/* Action header in popups */
+.actionheader {
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-bottom: var(--spacing-md);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Styles for popup content */
+.popup-body p {
+    margin: var(--spacing-md) 0;
+}
+
+.popup-body tt {
+    background-color: var(--card-bg);
     padding: 2px 4px;
     border-radius: 3px;
-    font-family: monospace;
-    font-size: 0.9em;
+    font-family: 'Courier New', monospace;
+}
+
+/* Tables in popups */
+.equivalents {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--spacing-md) 0;
+}
+
+.equivalents th, .equivalents td {
+    border: 1px solid var(--border-color);
+    padding: var(--spacing-sm);
+}
+
+.equivalents th {
+    background-color: var(--card-bg);
+    font-weight: 600;
+    text-align: left;
+}
+
+/* Version history list */
+.history-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-md) 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.history-details h3 {
+    margin: 0 0 var(--spacing-xs) 0;
+    font-size: 1rem;
+    color: var(--text-color);
+}
+
+.history-details p {
+    margin: 0;
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+.history-date {
+    font-family: 'Courier New', monospace;
+    color: var(--text-light);
+    font-size: 0.9rem;
+    background-color: var(--card-bg);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius);
+}
+
+/* Responsive adjustments for popups */
+@media (max-width: 768px) {
+    .popup-content {
+        width: 95%;
+        max-width: none;
+    }
+    
+    .popup-header {
+        padding: var(--spacing-sm) var(--spacing-md);
+    }
+    
+    .popup-body {
+        padding: var(--spacing-md);
+    }
+    
+    .history-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .history-date {
+        margin-top: var(--spacing-xs);
+    }
+}
+
+/* Notification */
+.notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    min-width: 300px;
+    max-width: 400px;
+    background-color: var(--success-bg-color);
+    color: var(--success-text);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    z-index: 1000;
+    overflow: hidden;
+    transform: translateY(100px);
+    opacity: 0;
+    visibility: hidden;
+    transition: transform var(--transition-speed), opacity var(--transition-speed), visibility var(--transition-speed);
+}
+
+.notification.hidden {
+    transform: translateY(100px);
+    opacity: 0;
+    visibility: hidden;
+}
+
+.notification:not(.hidden) {
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+}
+
+.notification-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-md) var(--spacing-lg);
+}
+
+.notification-progress {
+    width: 100%;
+    height: 4px;
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+#progressBar {
+    height: 100%;
+    width: 0;
+    background-color: rgba(255, 255, 255, 0.6);
+    transition: width linear;
+}
+
+/* Notification types */
+.notification.success {
+    background-color: var(--success-bg-color);
+    color: var(--success-text);
+    border: 1px solid var(--success-border-color);
+}
+
+.notification.error {
+    background-color: var(--error-bg-color);
+    color: var(--error-text);
+    border: 1px solid var(--error-border-color);
+}
+
+.notification.info {
+    background-color: var(--primary-color);
+    color: white;
+    border: 1px solid var(--primary-dark);
+}
+
+@media (max-width: 768px) {
+    .notification {
+        left: 20px;
+        right: 20px;
+        min-width: unset;
+        max-width: unset;
+    }
+}
+
+/* Main content area */
+#main-content {
+    background-color: var(--bg-color);
+    /* padding: var(--spacing-md); */
+    padding: 0;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    margin-bottom: var(--spacing-lg);
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+/* Container */
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: var(--spacing-lg);
+}
+
+/* Header */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-lg);
+    flex-wrap: wrap;
+}
+
+/* Status message */
+.status-message {
+    margin: var(--spacing-md) 0;
+    padding: var(--spacing-sm);
+    background-color: var(--card-bg);
+    border-radius: var(--border-radius);
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+/* File operations */
+.file-operations {
+    display: flex;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-md);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+input[type="file"] {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-sm);
+}
+
+/* Drop message */
+.drop-message {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(33, 150, 243, 0.9);
+    color: white;
+    font-size: 1.5rem;
+    font-weight: 600;
+    z-index: 5;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition-speed), visibility var(--transition-speed);
+    border-radius: var(--border-radius);
+}
+
+.converter.dragover .drop-message {
+    opacity: 1;
+    visibility: visible;
 } 

@@ -4,15 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DM42 Programming Tool</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-gH2yIJqKdNHPEq0n4Mqa/HGKIhSkIHeL5AyhkYV8i59U5AR6csBvApHHNl/vI1Bx" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-A3rJD856KowSb7dwlZdYEkO39Gagi7vIsF0jrRAoQmDKKtQBHUuLZ9AsSv4jD4Xa"
-        crossorigin="anonymous"></script>
-    <!-- <script src="https://code.jquery.com/jquery-3.7.0.min.js"
-        integrity="sha256-2Pmvv0kuTBOenSvLm6bvfBSSHrUJ+3A7x6P5Ebd07/g=" crossorigin="anonymous"></script> -->
+    <title>DM42 Encoder/Decoder</title>
 
     <!-- custom css -->
     <link rel="stylesheet" href="styles.css" />
@@ -24,543 +16,522 @@
 </head>
 
 <body>
-    <!-- Modern Header -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="#">
-                <i class="bi bi-calculator me-2"></i>
-                DM42 Programming Tool
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-        </div>
-    </nav>
+    <head>
+        <h1>DM42 Encoder/Decoder</h1>
+    </head>
 
-    <!-- Toast Notification -->
-    <div class="toast-container position-fixed top-0 end-0 p-3">
-        <div id="myAlert" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-                <div class="toast-body">
-                    <i class="bi bi-check-circle me-2"></i>
-                    Listing copied successfully
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto"></button>
+    <main id="main-content">
+        <section class="converter" id="dropZone" data-action="drop-zone" aria-label="Drag and drop area for files">
+            <table class="content-table" role="presentation">
+                <tbody>
+                    <tr>
+                        <td class="program-col">
+                            <div class="section-header">DM42 Listing</div>
+                            <div class="textarea-container">
+                                <div class="line-numbers">1</div>
+                                <textarea id="dm42listing" class="content-textarea" placeholder="Enter program"
+                                    spellcheck="false" aria-label="Program Listing Code"></textarea>
+                            </div>
+                            <div class="button-row">
+                                <button id="encodebutton" data-action="encode"
+                                    aria-label="Encode program to memory dump">
+                                    <span class="button-text">Encode</span>
+                                </button>
+                                <button id="clearsource" aria-label="Clear program listing">
+                                    <span class="button-text">Clear Listing</span>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="pc-col">
+                            <div class="section-header">PC</div>
+                            <div class="textarea-container">
+                                <div class="line-numbers" style="display: none;">1</div>
+                                <textarea id="dm42pc" class="content-textarea" placeholder="PC Content"
+                                    spellcheck="false" aria-label="PC Content" readonly></textarea>
+                            </div>
+                            <div class="checkbox-row">
+                                <label>
+                                    <input type="checkbox" id="translatecomments" />
+                                    <span>Translate comments</span>
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="greedycomment" />
+                                    <span>Greedy comments</span>
+                                </label>
+                            </div>
+                        </td>
+                        <td class="raw-col">
+                            <div class="section-header">RAW Content</div>
+                            <div class="textarea-container">
+                                <div class="line-numbers" style="display: none;">1</div>
+                                <textarea id="dm42code" class="content-textarea" placeholder="RAW content"
+                                    spellcheck="false" aria-label="RAW Hexadecimal Content"></textarea>
+                            </div>
+                            <div class="button-row">
+                                <button id="decodebutton" data-action="decode"
+                                    aria-label="Decode RAW content to program">
+                                    <span class="button-text">Decode</span>
+                                </button>
+                                <button id="clearhex" aria-label="Clear RAW content">
+                                    <span class="button-text">Clear Hex</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div id="statusmessage" class="status-message">
+                Status: <span id="statusText">Ready</span>
             </div>
-            <div class="toast-progress">
-                <div id="myAlertBar" class="progress-bar" role="progressbar" style="width: 0%"></div>
+
+            <div class="file-operations">
+                <input type="file" id="rawfile" accept=".raw">
+                <button type="button" id="downloadbutton">Download</button>
+                <button id="instructionsBtn">Instructions</button>
+                <button id="historyBtn">Version History</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Notification -->
+    <div id="notification" class="notification hidden">
+        <div class="notification-content">
+            <span id="notificationMessage"></span>
+            <span class="close-btn" id="closeNotification">&times;</span>
+        </div>
+        <div class="notification-progress">
+            <div id="progressBar"></div>
+        </div>
+    </div>
+
+    <!-- Instructions Popup -->
+    <div id="instructionsPopup" class="popup hidden">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h2>Instructions</h2>
+                <span class="close-btn" id="closeInstructions">&times;</span>
+            </div>
+            <div class="popup-body">
+                <div class="actionheader">
+                    A few notes on program input:
+                </div>
+
+                <p>
+                    Please note that you do not have to prefix a program that you enter with a line such as:<br><br>
+                    <tt>00 { nn-Byte Prgm }</tt><br><br>
+                    Nor do you have to enter line numbers. Both of these will be added automatically when you
+                    click on the "Encode" or "Decode" button provided
+                    there are no errors in your program or hex data.
+                </p>
+
+                <p>
+                    Comments can be entered either on their own on lines or after DM42 instructions. An '@' sign and
+                    anything following it will be considered as a comment and not contribute to the encoded raw data.
+                    There is, however, some scope for ambiguity when an '@' sign appears inside a string, program
+                    name or variable name. Take the following example:<br><br>
+                    <tt>01 &quot;1&quot; @ &quot;1&quot; or &quot;2&quot;</tt><br><br>
+                    Does this represent the string <tt>1&quot; @ &quot;1&quot; or &quot;2</tt> or does
+                    it represent the string <tt>1</tt> followed by the comment <tt>@ &quot;1&quot; or
+                        &quot;2&quot;</tt>?
+                </p>
+
+                <p>
+                    This is where the "Greedy comments" checkbox comes in. If it is checked, then the
+                    parser will attempt to match as much of the program line as possible to a comment and the above
+                    line will be interpreted as the string <tt>1</tt> followed by the comment
+                    <tt>@ &quot;1&quot; or &quot;2&quot;</tt>. If, on the other hand, the checkbox is <u>un</u>checked
+                    then
+                    the parser will try and match as much of the line as possible to actual program instructions,
+                    meaning that the above example will be interpreted as the string
+                    <tt>1&quot; @ &quot;1&quot; or &quot;2</tt>.
+                </p>
+
+                <p>
+                    Special sequences such as <tt>\GS</tt> (see below) in comments can be translated to their Unicode
+                    equivalents if the "Translate comments" checkbox is checked. Eg. if this is the case then
+                    the line:<br><br><tt>01 SQRT @ calculate \v/X</tt><br><br>...will be translated to:<br><br>
+                    <tt>01 SQRT @ calculate √X</tt>
+                </p>
+
+                <p>
+                    Many of the characters used in HP-42S/DM42 programs cannot be entered directly with a keyboard.
+                    In order to help with this, we provide several special "codes" that you can use and
+                    there are also easy-to-type mnemonics for instructions that use them. This encoder also accepts
+                    HP-41 style instructions, eg. you can type <tt>ST/&nbsp;10</tt> instead of
+                    <tt>STO&#x00f7;&nbsp;10</tt>
+                    or <tt>RCL&nbsp;T</tt> instead of <tt>RCL&nbsp;ST&nbsp;T</tt>.
+                </p>
+
+                <p>
+                    The table below shows what equivalent instructions you can use and also gives the HP-41 equivalent
+                    that
+                    you can use if there is one. If you do use an HP-41 equivalent, it will subsequently be
+                    "translated"
+                    back to the HP-42S version in the final listing.
+                </p>
+                <table class="equivalents">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">In order to get:</th>
+                            <th colspan="2">You can type:</th>
+                        </tr>
+                        <tr>
+                            <th>HP-42S/DM42 style</th>
+                            <th>HP-41 style</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>R&uarr;</td>
+                            <td>R^</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td>R&darr;</td>
+                            <td>R\v or Rv</td>
+                            <td>RDN</td>
+                        </tr>
+                        <tr>
+                            <td>ENTER</td>
+                            <td>&nbsp;</td>
+                            <td>ENTER^</td>
+                        </tr>
+                        <tr>
+                            <td>Σ+, Σ-, CLΣ, PRΣ, ΣREG, ΣREG?</td>
+                            <td>\GS+, \GS-, CL\GS, \GSREG, \GSREG?<br>SUM+, SUM-, CLSUM, PRSUM, SUMREG, SUMREG?</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td>X≠0?, X≤0?, X≥0?</td>
+                            <td>X#0?, X&lt;=0?, X&gt;=0?</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>├&quot;string&quot; (append to alpha)</td>
+                            <td>|-&quot;string&quot;</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>&rarr;POL, &rarr;REC</td>
+                            <td>\-&gt;POL, \-&gt;REC</td>
+                            <td>R-P, P-R</td>
+                        </tr>
+                        <tr>
+                            <td>&rarr;DEG, &rarr;RAD</td>
+                            <td>\-&gt;DEG, \-&gt;RAD</td>
+                            <td>R-D, D-R</td>
+                        </tr>
+                        <tr>
+                            <td>&rarr;OCT, &rarr;DEC</td>
+                            <td>\-&gt;OCT, \-&gt;DEC</td>
+                            <td></td>
+                        </tr>
+                        <tr>
+                            <td>+/-</td>
+                            <td></td>
+                            <td>CHS</td>
+                        </tr>
+                        <tr>
+                            <td>N!</td>
+                            <td></td>
+                            <td>FACT</td>
+                        </tr>
+                        <tr>
+                            <td>IP, FP</td>
+                            <td></td>
+                            <td>INT, FRC</td>
+                        </tr>
+                        <tr>
+                            <td>&rarr;HMS, &rarr;HR</td>
+                            <td>\-&gt;HMS, \-&gt;HR</td>
+                            <td>HMS, HR</td>
+                        </tr>
+                        <tr>
+                            <td>×, ÷</td>
+                            <td>x, /</td>
+                            <td>*, /</td>
+                        </tr>
+                        <tr>
+                            <td>STO+, STO-</td>
+                            <td></td>
+                            <td>ST+, ST-</td>
+                        </tr>
+                        <tr>
+                            <td>STO×, STO÷</td>
+                            <td>STO*, STO/</td>
+                            <td>ST*, ST/</td>
+                        </tr>
+                        <tr>
+                            <td>STO ST Y, STO IND ST Y</td>
+                            <td></td>
+                            <td>STO Y, STO IND Y</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p>
+                    You will also need similar codes to type the special characters in strings, labels and variable
+                    names:
+                </p>
+
+                <table class="equivalents">
+                    <thead>
+                        <tr>
+                            <th>In order to get:</th>
+                            <th>You type (case-sensitive!):</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>÷</td>
+                            <td>\:-</td>
+                        </tr>
+                        <tr>
+                            <td>×</td>
+                            <td>\x</td>
+                        </tr>
+                        <tr>
+                            <td>√</td>
+                            <td>\v/</td>
+                        </tr>
+                        <tr>
+                            <td>∫</td>
+                            <td>\S</td>
+                        </tr>
+                        <tr>
+                            <td>▒</td>
+                            <td>\FUZ</td>
+                        </tr>
+                        <tr>
+                            <td>Σ</td>
+                            <td>\GS</td>
+                        </tr>
+                        <tr>
+                            <td>▸</td>
+                            <td>\|></td>
+                        </tr>
+                        <tr>
+                            <td>π</td>
+                            <td>\PI</td>
+                        </tr>
+                        <tr>
+                            <td>¿</td>
+                            <td>\?</td>
+                        </tr>
+                        <tr>
+                            <td>≤</td>
+                            <td>\&lt;=</td>
+                        </tr>
+                        <tr>
+                            <td>line feed</td>
+                            <td>[LF]</td>
+                        </tr>
+                        <tr>
+                            <td>≥</td>
+                            <td>\&gt;=</td>
+                        </tr>
+                        <tr>
+                            <td>≠</td>
+                            <td>\#</td>
+                        </tr>
+                        <tr>
+                            <td>↵</td>
+                            <td>\&lt;/</td>
+                        </tr>
+                        <tr>
+                            <td>&darr;</td>
+                            <td>\v</td>
+                        </tr>
+                        <tr>
+                            <td>&rarr;</td>
+                            <td>\-&gt;</td>
+                        </tr>
+                        <tr>
+                            <td>&larr;</td>
+                            <td>\&lt;-</td>
+                        </tr>
+                        <tr>
+                            <td>£</td>
+                            <td>\PND</td>
+                        </tr>
+                        <tr>
+                            <td>μ</td>
+                            <td>\m</td>
+                        </tr>
+                        <tr>
+                            <td>&deg;</td>
+                            <td>\o</td>
+                        </tr>
+                        <tr>
+                            <td>Å</td>
+                            <td>\Ao</td>
+                        </tr>
+                        <tr>
+                            <td>Ñ</td>
+                            <td>\N~</td>
+                        </tr>
+                        <tr>
+                            <td>Ä</td>
+                            <td>\A"</td>
+                        </tr>
+                        <tr>
+                            <td>∡</td>
+                            <td>\&lt;\</td>
+                        </tr>
+                        <tr>
+                            <td>ᴇ</td>
+                            <td>\E</td>
+                        </tr>
+                        <tr>
+                            <td>Æ</td>
+                            <td>\AE</td>
+                        </tr>
+                        <tr>
+                            <td>…</td>
+                            <td>\...</td>
+                        </tr>
+                        <tr>
+                            <td>Escape character</td>
+                            <td>[ESC]</td>
+                        </tr>
+                        <tr>
+                            <td>Ö</td>
+                            <td>\O"</td>
+                        </tr>
+                        <tr>
+                            <td>Ü</td>
+                            <td>\U"</td>
+                        </tr>
+                        <tr>
+                            <td>•</td>
+                            <td>\.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 
-    <div class="container-fluid py-4">
-        <!-- Modern Tabs -->
-        <ul class="nav nav-tabs mb-4" role="tablist">
-            <li class="nav-item">
-                <button class="nav-link active" id="defaultOpen" onclick="switchTab(event, 'Encoder/Decoder')">
-                    <i class="bi bi-code-slash me-2"></i>Encoder/Decoder
-            </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" onclick="switchTab(event, 'Instructions')">
-                    <i class="bi bi-book me-2"></i>Instructions
-            </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" onclick="switchTab(event, 'Version History')">
-                    <i class="bi bi-clock-history me-2"></i>Version History
-            </button>
-            </li>
-        </ul>
-
-        <!-- Encoder/Decoder Tab -->
-        <div id="Encoder/Decoder" class="tabcontent">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h3 class="card-title mb-4">
-                        <i class="bi bi-code-square me-2"></i>
-                        Encoder/Decoder
-                    </h3>
-                    <div class="table-responsive">
-            <table class="table">
-                <thead>
-                    <tr>
-                                    <th scope="col">
-                                        DM42 Listing 
-                                        <a class="text-primary text-decoration-none ms-2" id="copylink" href="#" role="button">
-                                            <i class="bi bi-clipboard"></i> Copy
-                                        </a>
-                                    </th>
-                                    <th scope="col">PC</th>
-                                    <th scope="col">RAW Content</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                                    <td class="col1">
-                                        <textarea spellcheck="false" class="form-control listing" id="dm42listing"></textarea>
-                        </td>
-                        <td class="col2">
-                                        <textarea spellcheck="false" class="form-control listing" id="dm42pc" readonly></textarea>
-                        </td>
-                        <td class="col3">
-                                        <textarea spellcheck="false" class="form-control listing" id="dm42code"></textarea>
-                        </td>
-                    </tr>
-                </tbody>
-                <tfoot>
-                    <tr>
-                                    <td colspan="3">
-                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                                            <div class="form-check form-check-inline">
-                                                <input type="checkbox" class="form-check-input" id="translatecomments" role="button" />
-                                                <label class="form-check-label" for="translatecomments">Translate comments</label>
-                                            </div>
-                                            <div class="form-check form-check-inline">
-                                                <input type="checkbox" class="form-check-input" id="greedycomment" role="button" />
-                                                <label class="form-check-label" for="greedycomment">Greedy comments</label>
-                            </div>
-                                            <div class="btn-group">
-                                                <button type="button" id="clearsource" class="btn btn-outline-secondary">
-                                                    <i class="bi bi-trash me-2"></i>Clear Listing
-                                </button>
-                                <button type="button" id="encodebutton" class="btn btn-primary">
-                                                    <i class="bi bi-arrow-right me-2"></i>Encode
-                                </button>
-                            </div>
-                                            <div class="btn-group">
-                            <button type="button" id="decodebutton" class="btn btn-primary">
-                                                    <i class="bi bi-arrow-left me-2"></i>Decode
-                            </button>
-                                                <button type="button" id="clearhex" class="btn btn-outline-secondary">
-                                                    <i class="bi bi-trash me-2"></i>Clear Hex
-                            </button>
-                                            </div>
-                                        </div>
-                        </td>
-                    </tr>
-                    <tr>
-                                    <td colspan="3">
-                                        <div id="statusmessage" class="alert alert-success mb-0" role="alert">
-                                            <i class="bi bi-info-circle me-2"></i>
-                                            Status: <span id="statusText" class="text-success">Ready</span>
-                                        </div>
-                                    </td>
-                    </tr>
-                </tfoot>
-            </table>
-                    </div>
-
-                    <div class="d-flex gap-3 mt-4">
-                        <div class="input-group">
-                            <input type="file" class="form-control" id="rawfile" accept=".raw">
-                            </div>
-                        <button type="button" id="downloadbutton" class="btn btn-primary">
-                            <i class="bi bi-download me-1"></i>Download
-                                </button>
-                            </div>
-                </div>
-                            </div>
-        </div>
-
-        <!-- Instructions Tab -->
-        <div id="Instructions" class="tabcontent">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h3 class="card-title mb-4">
-                        <i class="bi bi-book me-2"></i>Instructions
-                    </h3>
-            <div class="actionheader">
-                A few notes on program input:
+    <!-- Version History Popup -->
+    <div id="historyPopup" class="popup hidden">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h2>Version History</h2>
+                <span class="close-btn" id="closeHistory">&times;</span>
             </div>
-
-            <p>
-                Please note that you do not have to prefix a program that you enter with a line such as:<br><br>
-                <tt>00 { nn-Byte Prgm }</tt><br><br>
-                Nor do you have to enter line numbers. Both of these will be added automatically when you
-                click on the &quot;Encode&nbsp;&raquo;&quot; or &quot;&laquo;&nbsp;Decode&quot; button provided
-                there are no errors in your program or hex data.
-            </p>
-
-            <p>
-                Comments can be entered either on their own on lines or after DM42 instructions. An '@' sign and
-                anything following it will be considered as a comment and not contribute to the encoded raw data.
-                There is, however, some scope for ambiguity when an '@' sign appears inside a string, program
-                name or variable name. Take the following example:<br><br>
-                <tt>01 &quot;1&quot; @ &quot;1&quot; or &quot;2&quot;</tt><br><br>
-                Does this represent the string <tt>1&quot; @ &quot;1&quot; or &quot;2</tt> or does
-                it represent the string <tt>1</tt> followed by the comment <tt>@ &quot;1&quot; or
-                    &quot;2&quot;</tt>?
-            </p>
-
-            <p>
-                This is where the &quot;Greedy comments&quot; checkbox comes in. If it is checked, then the
-                parser will attempt to match as much of the program line as possible to a comment and the above
-                line will be interpreted as the string <tt>1</tt> followed by the comment
-                <tt>@ &quot;1&quot; or &quot;2&quot;</tt>. If, on the other hand, the checkbox is <u>un</u>checked then
-                the parser will try and match as much of the line as possible to actual program instructions,
-                meaning that the above example will be interpreted as the string
-                <tt>1&quot; @ &quot;1&quot; or &quot;2</tt>.
-            </p>
-
-            <p>
-                Special sequences such as <tt>\GS</tt> (see below) in comments can be translated to their Unicode
-                equivalents if the &quot;Translate comments&quot; checkbox is checked. Eg. if this is the case then
-                the line:<br><br><tt>01 SQRT @ calculate \v/X</tt><br><br>...will be translated to:<br><br>
-                <tt>01 SQRT @ calculate √X</tt>
-            </p>
-
-            <p>
-                Many of the characters used in HP-42S/DM42 programs cannot be entered directly with a keyboard.
-                In order to help with this, we provide several special &quot;codes&quot; that you can use and
-                there are also easy-to-type mnemonics for instructions that use them. This encoder also accepts
-                HP-41 style instructions, eg. you can type <tt>ST/&nbsp;10</tt> instead of <tt>STO&#x00f7;&nbsp;10</tt>
-                or <tt>RCL&nbsp;T</tt> instead of <tt>RCL&nbsp;ST&nbsp;T</tt>.
-            </p>
-
-            <p>
-                The table below shows what equivalent instructions you can use and also gives the HP-41 equivalent that
-                you can use if there is one. If you do use an HP-41 equivalent, it will subsequently be
-                &quot;translated&quot;
-                back to the HP-42S version in the final listing.
-            </p>
-            <table class="equivalents">
-                <thead>
-                    <tr>
-                        <th rowspan="2">In order to get:</th>
-                        <th colspan="2">You can type:</th>
-                    </tr>
-                    <tr>
-                        <th>HP-42S/DM42 style</th>
-                        <th>HP-41 style</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>R&uarr;</td>
-                        <td>R^</td>
-                        <td>&nbsp;</td>
-                    </tr>
-                    <tr>
-                        <td>R&darr;</td>
-                        <td>R\v or Rv</td>
-                        <td>RDN</td>
-                    </tr>
-                    <tr>
-                        <td>ENTER</td>
-                        <td>&nbsp;</td>
-                        <td>ENTER^</td>
-                    </tr>
-                    <tr>
-                        <td>Σ+, Σ-, CLΣ, PRΣ, ΣREG, ΣREG?</td>
-                        <td>\GS+, \GS-, CL\GS, \GSREG, \GSREG?<br>SUM+, SUM-, CLSUM, PRSUM, SUMREG, SUMREG?</td>
-                        <td>&nbsp;</td>
-                    </tr>
-                    <tr>
-                        <td>X≠0?, X≤0?, X≥0?</td>
-                        <td>X#0?, X&lt;=0?, X&gt;=0?</td>
-                        <td></td>
-                    </tr>
-                    <tr>
-                        <td>├&quot;string&quot; (append to alpha)</td>
-                        <td>|-&quot;string&quot;</td>
-                        <td></td>
-                    </tr>
-                    <tr>
-                        <td>&rarr;POL, &rarr;REC</td>
-                        <td>\-&gt;POL, \-&gt;REC</td>
-                        <td>R-P, P-R</td>
-                    </tr>
-                    <tr>
-                        <td>&rarr;DEG, &rarr;RAD</td>
-                        <td>\-&gt;DEG, \-&gt;RAD</td>
-                        <td>R-D, D-R</td>
-                    </tr>
-                    <tr>
-                        <td>&rarr;OCT, &rarr;DEC</td>
-                        <td>\-&gt;OCT, \-&gt;DEC</td>
-                        <td></td>
-                    </tr>
-                    <tr>
-                        <td>+/-</td>
-                        <td></td>
-                        <td>CHS</td>
-                    </tr>
-                    <tr>
-                        <td>N!</td>
-                        <td></td>
-                        <td>FACT</td>
-                    </tr>
-                    <tr>
-                        <td>IP, FP</td>
-                        <td></td>
-                        <td>INT, FRC</td>
-                    </tr>
-                    <tr>
-                        <td>&rarr;HMS, &rarr;HR</td>
-                        <td>\-&gt;HMS, \-&gt;HR</td>
-                        <td>HMS, HR</td>
-                    </tr>
-                    <tr>
-                        <td>×, ÷</td>
-                        <td>x, /</td>
-                        <td>*, /</td>
-                    </tr>
-                    <tr>
-                        <td>STO+, STO-</td>
-                        <td></td>
-                        <td>ST+, ST-</td>
-                            </tr>
-                    <tr>
-                        <td>STO×, STO÷</td>
-                        <td>STO*, STO/</td>
-                        <td>ST*, ST/</td>
-                    </tr>
-                    <tr>
-                        <td>STO ST Y, STO IND ST Y</td>
-                        <td></td>
-                        <td>STO Y, STO IND Y</td>
-                        </td>
-                </tbody>
-            </table>
-
-            <p>
-                You will also need similar codes to type the special characters in strings, labels and variable names:
-            </p>
-
-            <table class="equivalents">
-                <thead>
-                    <tr>
-                        <th>In order to get:</th>
-                        <th>You type (case-sensitive!):</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>÷</td>
-                        <td>\:-</td>
-                    </tr>
-                    <tr>
-                        <td>×</td>
-                        <td>\x</td>
-                    </tr>
-                    <tr>
-                        <td>√</td>
-                        <td>\v/</td>
-                    </tr>
-                    <tr>
-                        <td>∫</td>
-                        <td>\S</td>
-                    </tr>
-                    <tr>
-                        <td>▒</td>
-                        <td>\FUZ</td>
-                    </tr>
-                    <tr>
-                        <td>Σ</td>
-                        <td>\GS</td>
-                    </tr>
-                    <tr>
-                        <td>▸</td>
-                        <td>\|></td>
-                    </tr>
-                    <tr>
-                        <td>π</td>
-                        <td>\PI</td>
-                    </tr>
-                    <tr>
-                        <td>¿</td>
-                        <td>\?</td>
-                    </tr>
-                    <tr>
-                        <td>≤</td>
-                        <td>\&lt;=</td>
-                    </tr>
-                    <tr>
-                        <td>line feed</td>
-                        <td>[LF]</td>
-                    </tr>
-                    <tr>
-                        <td>≥</td>
-                        <td>\&gt;=</td>
-                    </tr>
-                    <tr>
-                        <td>≠</td>
-                        <td>\#</td>
-                    </tr>
-                    <tr>
-                        <td>↵</td>
-                        <td>\&lt;/</td>
-                    </tr>
-                    <tr>
-                        <td>&darr;</td>
-                        <td>\v</td>
-                    </tr>
-                    <tr>
-                        <td>&rarr;</td>
-                        <td>\-&gt;</td>
-                    </tr>
-                    <tr>
-                        <td>&larr;</td>
-                        <td>\&lt;-</td>
-                    </tr>
-                    <tr>
-                        <td>£</td>
-                        <td>\PND</td>
-                    </tr>
-                    <tr>
-                        <td>μ</td>
-                        <td>\m</td>
-                    </tr>
-                    <tr>
-                        <td>&deg;</td>
-                        <td>\o</td>
-                    </tr>
-                    <tr>
-                        <td>Å</td>
-                        <td>\Ao</td>
-                    </tr>
-                    <tr>
-                        <td>Ñ</td>
-                        <td>\N~</td>
-                    </tr>
-                    <tr>
-                        <td>Ä</td>
-                        <td>\A"</td>
-                    </tr>
-                    <tr>
-                        <td>∡</td>
-                        <td>\&lt;\</td>
-                    </tr>
-                    <tr>
-                        <td>ᴇ</td>
-                        <td>\E</td>
-                    </tr>
-                    <tr>
-                        <td>Æ</td>
-                        <td>\AE</td>
-                    </tr>
-                    <tr>
-                        <td>…</td>
-                        <td>\...</td>
-                    </tr>
-                    <tr>
-                        <td>Escape character</td>
-                        <td>[ESC]</td>
-                    </tr>
-                    <tr>
-                        <td>Ö</td>
-                        <td>\O"</td>
-                    </tr>
-                    <tr>
-                        <td>Ü</td>
-                        <td>\U"</td>
-                    </tr>
-                    <tr>
-                        <td>•</td>
-                        <td>\.</td>
-                    </tr>
-                </tbody>
-            </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- Version History Tab -->
-        <div id="Version History" class="tabcontent">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h3 class="card-title mb-4">
-                        <i class="bi bi-clock-history me-2"></i>Version History
-                    </h3>
-                    <ul class="list-group list-group-flush">
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">JavaScript Conversion</h6>
-                                <small class="text-muted">Converted to JavaScript only</small>
+            <div class="popup-body">
+                <ul class="history-list">
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>JavaScript Conversion</h3>
+                                <p>Converted to JavaScript only</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20230920</span>
-                        </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Moved to a server hosting all the decoder/encoders</h6>
-                                <small class="text-muted">20201001</small>
+                            <div class="history-date">20230920</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Moved to a server hosting all the decoder/encoders</h3>
+                                <p>20201001</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20201001</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Added support for decoding of synthetics in .raw data</h6>
-                                <small class="text-muted">20190828</small>
+                            <div class="history-date">20201001</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Added support for decoding of synthetics in .raw data</h3>
+                                <p>20190828</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20190828</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Fixed separation and listing of multiple prgms in a RAW file and added XROM a,b support</h6>
-                                <small class="text-muted">20190827</small>
+                            <div class="history-date">20190828</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Fixed separation and listing of multiple prgms in a RAW file and added XROM a,b
+                                    support</h3>
+                                <p>20190827</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20190827</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Added support for LSTO local variables and for YMD date mode</h6>
-                                <small class="text-muted">20190629</small>
+                            <div class="history-date">20190827</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Added support for LSTO local variables and for YMD date mode</h3>
+                                <p>20190629</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20190629</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Bugfix: Allow numbers not to be null-terminated in .raw files and allow leading zero to be omitted</h6>
-                                <small class="text-muted">20180218</small>
+                            <div class="history-date">20190629</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Bugfix: Allow numbers not to be null-terminated in .raw files and allow leading zero
+                                    to be omitted</h3>
+                                <p>20180218</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20180218</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Bugfix: jQuery-UI altered the font in the listing textareas. Fixed</h6>
-                                <small class="text-muted">20180112</small>
+                            <div class="history-date">20180218</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Bugfix: jQuery-UI altered the font in the listing textareas. Fixed</h3>
+                                <p>20180112</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20180112</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Bugfix: encoder automatically translates typographical quotes, added tabs on decoder page</h6>
-                                <small class="text-muted">20180106</small>
+                            <div class="history-date">20180112</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Bugfix: encoder automatically translates typographical quotes, added tabs on decoder
+                                    page</h3>
+                                <p>20180106</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20180106</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Added ability to comment code and program counter column, improved scrolling synchronisation</h6>
-                                <small class="text-muted">20170709</small>
+                            <div class="history-date">20180106</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Added ability to comment code and program counter column, improved scrolling
+                                    synchronisation</h3>
+                                <p>20170709</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20170709</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Bugfix: final END no longer contributes to code length</h6>
-                                <small class="text-muted">20170707</small>
+                            <div class="history-date">20170709</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Bugfix: final END no longer contributes to code length</h3>
+                                <p>20170707</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20170707</span>
-                </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="mb-1">Initial release</h6>
-                                <small class="text-muted">20170705</small>
+                            <div class="history-date">20170707</div>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="history-item">
+                            <div class="history-details">
+                                <h3>Initial release</h3>
+                                <p>20170705</p>
                             </div>
-                            <span class="badge bg-primary rounded-pill">20170705</span>
-                </li>
-            </ul>
-                </div>
+                            <div class="history-date">20170705</div>
+                        </div>
+                    </li>
+                </ul>
             </div>
         </div>
     </div>
 
-    <footer class="footer mt-auto py-3 bg-light">
-        <div class="container text-center">
-            <span class="text-muted">DM42 Programming Tool &copy; 2025</span>
-        </div>
+    <footer>
+        <p>&copy; 2025 SwissMicros - DM42 Encoder/Decoder - Calculator Program Conversion Tool</p>
     </footer>
 </body>
 

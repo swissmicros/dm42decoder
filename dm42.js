@@ -18,49 +18,31 @@ let response = {
 };
 
 /**
- * Shows a notification toast with optional parameters
- * @param {string} message - The message to display in the toast
- * @param {string} type - The type of notification: 'success', 'error', 'info', etc.
+ * Shows a notification toast with a message
+ * @param {string} message - The message to display
+ * @param {string} type - The type of notification: 'success', 'error', or 'info'
  * @param {number} duration - Duration in milliseconds
  */
 function showNotification(message = "Operation successful", type = "success", duration = 5000) {
-  // Get toast elements
-  const toastElement = document.getElementById("myAlert");
-  const toastBody = toastElement.querySelector('.toast-body');
-  const progressBar = document.getElementById("myAlertBar");
+  const notification = document.getElementById('notification');
+  const notificationMessage = document.getElementById('notificationMessage');
+  const progressBar = document.getElementById('progressBar');
   
-  if (!toastElement || !progressBar) {
-    console.error("Toast elements not found");
-    return;
-  }
+  // Set message
+  notificationMessage.textContent = message;
   
-  // Set message and styles based on type
-  let icon = 'bi-check-circle';
-  let bgClass = 'bg-success';
+  // Remove all type classes first
+  notification.classList.remove('success', 'error', 'info');
   
-  if (type === 'error') {
-    icon = 'bi-exclamation-circle';
-    bgClass = 'bg-danger';
-  } else if (type === 'info') {
-    icon = 'bi-info-circle';
-    bgClass = 'bg-info';
-  }
+  // Add the appropriate class based on type
+  notification.classList.add(type);
   
-  // Update toast content and styling
-  toastBody.innerHTML = `<i class="bi ${icon} me-2"></i>${message}`;
-  toastElement.className = toastElement.className.replace(/bg-\w+/, bgClass);
+  // Show notification
+  notification.classList.remove('hidden');
   
-  // Reset progress bar
-  progressBar.style.width = "0%";
+  // Reset and animate progress bar
+  progressBar.style.width = '0%';
   
-  // Show the toast
-  const bsToast = new bootstrap.Toast(toastElement, {
-    autohide: true,
-    delay: duration
-  });
-  bsToast.show();
-  
-  // Animate progress bar
   let startTime = Date.now();
   let interval = setInterval(() => {
     let elapsedTime = Date.now() - startTime;
@@ -69,36 +51,101 @@ function showNotification(message = "Operation successful", type = "success", du
     if (progress >= 100) {
       clearInterval(interval);
       progress = 100;
+      notification.classList.add('hidden');
     }
     
-    progressBar.style.width = progress + "%";
+    progressBar.style.width = progress + '%';
   }, 50);
 }
 
-/**
- * Switches between tabs in the interface
- * @param {Event} event - The click event
- * @param {string} tabId - The ID of the tab to open
- */
-function switchTab(event, tabId) {
-  // Hide all tab content
-  const tabContent = document.getElementsByClassName("tabcontent");
-  for (let i = 0; i < tabContent.length; i++) {
-    tabContent[i].style.display = "none";
-  }
-  
-  // Remove active class from all tab links
-  const tabLinks = document.getElementsByClassName("nav-link");
-  for (let i = 0; i < tabLinks.length; i++) {
-    tabLinks[i].className = tabLinks[i].className.replace(" active", "");
-  }
-  
-  // Show the selected tab content and add active class to the clicked button
-  document.getElementById(tabId).style.display = "block";
-  event.currentTarget.className += " active";
-}
-
 document.addEventListener('DOMContentLoaded', function() {
+  // Set up drag and drop functionality
+  const dropZone = document.getElementById('dropZone');
+  const rawFile = document.getElementById('rawfile');
+  
+  // Prevent default drag behaviors
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, preventDefaults, false);
+    document.body.addEventListener(eventName, preventDefaults, false);
+  });
+  
+  // Highlight drop zone when dragging over it
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropZone.addEventListener(eventName, highlight, false);
+  });
+  
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropZone.addEventListener(eventName, unhighlight, false);
+  });
+  
+  // Handle dropped files
+  dropZone.addEventListener('drop', handleDrop, false);
+  
+  function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  
+  function highlight() {
+    dropZone.classList.add('dragover');
+  }
+  
+  function unhighlight() {
+    dropZone.classList.remove('dragover');
+  }
+  
+  function handleDrop(e) {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    
+    if (files.length) {
+      rawFile.files = files;
+      upload_file({ target: rawFile });
+      showNotification('File loaded successfully', 'success', 3000);
+    }
+  }
+  
+  // Set up popup functionality
+  const instructionsBtn = document.getElementById('instructionsBtn');
+  const historyBtn = document.getElementById('historyBtn');
+  const closeInstructions = document.getElementById('closeInstructions');
+  const closeHistory = document.getElementById('closeHistory');
+  const closeNotification = document.getElementById('closeNotification');
+  const instructionsPopup = document.getElementById('instructionsPopup');
+  const historyPopup = document.getElementById('historyPopup');
+  
+  // Show/hide popups
+  instructionsBtn.addEventListener('click', () => {
+    instructionsPopup.classList.remove('hidden');
+  });
+  
+  historyBtn.addEventListener('click', () => {
+    historyPopup.classList.remove('hidden');
+  });
+  
+  // Close buttons
+  closeInstructions.addEventListener('click', () => {
+    instructionsPopup.classList.add('hidden');
+  });
+  
+  closeHistory.addEventListener('click', () => {
+    historyPopup.classList.add('hidden');
+  });
+  
+  closeNotification.addEventListener('click', () => {
+    document.getElementById('notification').classList.add('hidden');
+  });
+  
+  // Close popups when clicking outside
+  window.addEventListener('click', (e) => {
+    if (e.target === instructionsPopup) {
+      instructionsPopup.classList.add('hidden');
+    }
+    if (e.target === historyPopup) {
+      historyPopup.classList.add('hidden');
+    }
+  });
+
   // File input handler
   const fileInput = document.getElementById("rawfile");
   fileInput.addEventListener("change", upload_file);
@@ -113,7 +160,6 @@ document.addEventListener('DOMContentLoaded', function() {
   // Button event listeners
   document.getElementById("encodebutton").addEventListener("click", encodeProgram);
   document.getElementById("decodebutton").addEventListener("click", decodeHex_d);
-  document.getElementById("copylink").addEventListener("click", copyLink);
   
   const downloadBtn = document.getElementById("downloadbutton");
   downloadBtn.addEventListener("click", download);
@@ -131,34 +177,13 @@ document.addEventListener('DOMContentLoaded', function() {
     makeDirty();
     clearStatus();
   });
-  
-  // Add event handler for toast close button
-  const toastCloseBtn = document.querySelector('.toast .btn-close');
-  if (toastCloseBtn) {
-    toastCloseBtn.addEventListener('click', function() {
-      const toastElement = document.getElementById("myAlert");
-      const bsToast = bootstrap.Toast.getInstance(toastElement);
-      if (bsToast) {
-        bsToast.hide();
-      }
-    });
-  }
 
   watchScroll();
   watchChanges();
 
-  // Default to opening the first tab
-  const defaultTab = document.getElementById("defaultOpen");
-  if (defaultTab) {
-    defaultTab.click();
-  }
+  // Initialize line numbers
+  initLineNumbers();
 });
-
-function copyLink() {
-  document.getElementById("dm42listing").select();
-  document.execCommand("copy");
-  showNotification("Listing copied successfully", "success");
-}
 
 function watchScroll() {
   lastScrolled = null;
@@ -562,4 +587,58 @@ function encodeListing(listing) {
   }
   
   return returned;
+}
+
+// Initialize line numbers
+function initLineNumbers() {
+  const textareas = document.querySelectorAll('.content-textarea');
+  
+  textareas.forEach(textarea => {
+    textarea.addEventListener('input', updateLineNumbers);
+    textarea.addEventListener('scroll', syncScroll);
+    
+    // Initial update
+    updateLineNumbers({ target: textarea });
+  });
+}
+
+// Update line numbers based on textarea content
+function updateLineNumbers(event) {
+  const textarea = event.target;
+  const lineNumbersDiv = textarea.closest('.textarea-container').querySelector('.line-numbers');
+  
+  if (!lineNumbersDiv) return;
+  
+  const lines = textarea.value.split('\n');
+  const lineCount = lines.length;
+  
+  let lineNumbersHTML = '';
+  for (let i = 1; i <= lineCount; i++) {
+    lineNumbersHTML += i + '<br>';
+  }
+  
+  // Always ensure at least one line number is shown
+  if (lineCount === 0 || lineCount === 1 && lines[0] === '') {
+    lineNumbersHTML = '1';
+  }
+  
+  lineNumbersDiv.innerHTML = lineNumbersHTML;
+  lineNumbersDiv.style.display = 'block';
+  
+  // Adjust padding if necessary
+  const digitCount = lineCount.toString().length;
+  if (digitCount > 1) {
+    const newPadding = (5 + (digitCount - 1) * 8) + 'px';
+    textarea.style.paddingLeft = (30 + (digitCount - 1) * 8) + 'px';
+  }
+}
+
+// Synchronize scrolling between textarea and line numbers
+function syncScroll(event) {
+  const textarea = event.target;
+  const lineNumbersDiv = textarea.closest('.textarea-container').querySelector('.line-numbers');
+  
+  if (lineNumbersDiv) {
+    lineNumbersDiv.scrollTop = textarea.scrollTop;
+  }
 }
