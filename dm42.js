@@ -186,8 +186,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function watchScroll() {
-  lastScrolled = null;
-  document.querySelectorAll("textarea.listing").forEach(textarea => {
+  document.querySelectorAll(".content-textarea").forEach(textarea => {
     textarea.addEventListener("scroll", scrolled);
   });
   setTimeout(scrollTimeout, scrollSpeed);
@@ -198,7 +197,7 @@ function scrollTimeout() {
     const target = document.getElementById(lastScrolled);
     const topTarget = target.scrollTop;
     ignoreScroll();
-    document.querySelectorAll("textarea.listing").forEach(textarea => {
+    document.querySelectorAll(".content-textarea").forEach(textarea => {
       if (textarea.id !== lastScrolled) {
         textarea.scrollTop = topTarget;
       }
@@ -210,7 +209,7 @@ function scrollTimeout() {
 }
 
 function ignoreScroll() {
-  document.querySelectorAll("textarea.listing").forEach(textarea => {
+  document.querySelectorAll(".content-textarea").forEach(textarea => {
     textarea.removeEventListener("scroll", scrolled);
   });
 }
