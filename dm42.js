@@ -590,6 +590,9 @@ function encodeListing(listing) {
 
 // Initialize line numbers
 function initLineNumbers() {
+  // Line numbers are disabled
+  return;
+  
   const textareas = document.querySelectorAll('.content-textarea');
   
   textareas.forEach(textarea => {
@@ -603,6 +606,9 @@ function initLineNumbers() {
 
 // Update line numbers based on textarea content
 function updateLineNumbers(event) {
+  // Line numbers are disabled
+  return;
+  
   const textarea = event.target;
   const lineNumbersDiv = textarea.closest('.textarea-container').querySelector('.line-numbers');
   
