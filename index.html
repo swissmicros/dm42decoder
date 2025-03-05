@@ -4,171 +4,172 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>decoder</title>
+    <title>DM42 Programming Tool</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-gH2yIJqKdNHPEq0n4Mqa/HGKIhSkIHeL5AyhkYV8i59U5AR6csBvApHHNl/vI1Bx" crossorigin="anonymous" />
-
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/js/bootstrap.bundle.min.js"
         integrity="sha384-A3rJD856KowSb7dwlZdYEkO39Gagi7vIsF0jrRAoQmDKKtQBHUuLZ9AsSv4jD4Xa"
         crossorigin="anonymous"></script>
-    <script src="./assets/js/dm42/jquery-3.7.0.min.js"></script>
+    <!-- <script src="https://code.jquery.com/jquery-3.7.0.min.js"
+        integrity="sha256-2Pmvv0kuTBOenSvLm6bvfBSSHrUJ+3A7x6P5Ebd07/g=" crossorigin="anonymous"></script> -->
 
     <!-- custom css -->
-    <link rel="stylesheet" href="./assets/css/style.css" />
+    <link rel="stylesheet" href="styles.css" />
     <!-- custom js -->
-    <script src="./assets/js/dm42/tabs.js"></script>
-    <script src="./assets/js/dm42/dm42.js"></script>
-    <script src="./assets/js/dm42/encoder.js"></script>
-    <script src="./assets/js/dm42/decoder.js"></script>
-    <script src="./assets/js/dm42/charset.js"></script>
-    <script src="./assets/js/dm42/dminitdata.js"></script>
-    <script src="./assets/js/dm42/dmopcodes.js"></script>
-    <script src="./assets/js/dm42/alert.js"></script>
-
-
+    <script src="./dm42.js"></script>
+    <script src="./encoder.js"></script>
+    <script src="./decoder.js"></script>
+    <script src="./charset.js"></script>
 </head>
 
 <body>
-    <div class="header p-1">
-        <h2 class="ps-5 m-0">DM42 Programming tool</h2>
-        <img src="./assets/img/logo.svg" class="w-10 me-5" />
-    </div>
-    <div id="myAlert">
-        <div class="myAlert-text-icon">
-            <div class="myAlert-message">
-                Listing copied
+    <!-- Modern Header -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-calculator me-2"></i>
+                DM42 Programming Tool
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="myAlert" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="bi bi-check-circle me-2"></i>
+                    Listing copied successfully
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto"></button>
             </div>
-            <button class="close" onclick="hideAlert()">
-                <i class='bx bx-x'></i>
-            </button>
-        </div>
-        <div id="myAlertProgress">
-            <div id="myAlertBar"></div>
+            <div class="toast-progress">
+                <div id="myAlertBar" class="progress-bar" role="progressbar" style="width: 0%"></div>
+            </div>
         </div>
     </div>
-    <div class="main">
-        <div class="tab">
-            <button class="tablinks" onclick="openCity(event, 'Encoder/Decoder');" id="defaultOpen">
-                Encoder/Decoder
+
+    <div class="container-fluid py-4">
+        <!-- Modern Tabs -->
+        <ul class="nav nav-tabs mb-4" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" id="defaultOpen" onclick="switchTab(event, 'Encoder/Decoder')">
+                    <i class="bi bi-code-slash me-2"></i>Encoder/Decoder
             </button>
-            <button class="tablinks" onclick="openCity(event, 'Instructions')">
-                Instructions
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="switchTab(event, 'Instructions')">
+                    <i class="bi bi-book me-2"></i>Instructions
             </button>
-            <button class="tablinks" onclick="openCity(event, 'Version History')">
-                Version History
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" onclick="switchTab(event, 'Version History')">
+                    <i class="bi bi-clock-history me-2"></i>Version History
             </button>
-        </div>
-        <!-- Encoder/Encoder -->
+            </li>
+        </ul>
+
+        <!-- Encoder/Decoder Tab -->
         <div id="Encoder/Decoder" class="tabcontent">
-            <h3>Encoder/Decoder</h3>
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h3 class="card-title mb-4">
+                        <i class="bi bi-code-square me-2"></i>
+                        Encoder/Decoder
+                    </h3>
+                    <div class="table-responsive">
             <table class="table">
                 <thead>
                     <tr>
-                        <th scope="col1">DM42 Listing: <a class="hdrlink" id="copylink" href="#" role="button"
-                                onclick="showAlert()">(copy to
-                                clipboard)</a></th>
-                        <th scope="col2">PC:</th>
-                        <th scope="col3">Hex Code:</th>
+                                    <th scope="col">
+                                        DM42 Listing 
+                                        <a class="text-primary text-decoration-none ms-2" id="copylink" href="#" role="button">
+                                            <i class="bi bi-clipboard"></i> Copy
+                                        </a>
+                                    </th>
+                                    <th scope="col">PC</th>
+                                    <th scope="col">RAW Content</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td class="col1" scope="row">
-                            <textarea spellcheck="false" class="listing" id="dm42listing"></textarea>
+                                    <td class="col1">
+                                        <textarea spellcheck="false" class="form-control listing" id="dm42listing"></textarea>
                         </td>
                         <td class="col2">
-                            <textarea spellcheck="false" class="listing" id="dm42pc" readonly></textarea>
+                                        <textarea spellcheck="false" class="form-control listing" id="dm42pc" readonly></textarea>
                         </td>
                         <td class="col3">
-                            <textarea spellcheck="false" class="listing" id="dm42code"></textarea>
+                                        <textarea spellcheck="false" class="form-control listing" id="dm42code"></textarea>
                         </td>
                     </tr>
                 </tbody>
-
                 <tfoot>
                     <tr>
-                        <td class="d-flex justify-content-center gap-3">
-                            <div class="d-flex justify-content-center align-items-center gap-2">
-                                <input type="checkbox" id="translatecomments" role="button" />
-                                <label for="translatecomments" class="font-12" role="button">Translate comments</label>
-                                <input type="checkbox" id="greedycomment" role="button" />
-                                <label for="greedycomment" class="font-12" role="button">Greedy comments</label>
+                                    <td colspan="3">
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                            <div class="form-check form-check-inline">
+                                                <input type="checkbox" class="form-check-input" id="translatecomments" role="button" />
+                                                <label class="form-check-label" for="translatecomments">Translate comments</label>
+                                            </div>
+                                            <div class="form-check form-check-inline">
+                                                <input type="checkbox" class="form-check-input" id="greedycomment" role="button" />
+                                                <label class="form-check-label" for="greedycomment">Greedy comments</label>
                             </div>
-                            <div>
-                                <button type="button" id="clearsource" class="btn btn-primary">
-                                    Clear Listing
+                                            <div class="btn-group">
+                                                <button type="button" id="clearsource" class="btn btn-outline-secondary">
+                                                    <i class="bi bi-trash me-2"></i>Clear Listing
                                 </button>
                                 <button type="button" id="encodebutton" class="btn btn-primary">
-                                    Encode <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
-                                        fill="currentColor" class="bi bi-chevron-double-right" viewBox="0 0 16 16">
-                                        <path fill-rule="evenodd"
-                                            d="M3.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L9.293 8 3.646 2.354a.5.5 0 0 1 0-.708z" />
-                                        <path fill-rule="evenodd"
-                                            d="M7.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L13.293 8 7.646 2.354a.5.5 0 0 1 0-.708z" />
-                                    </svg>
+                                                    <i class="bi bi-arrow-right me-2"></i>Encode
                                 </button>
                             </div>
-                        </td>
-                        <td class="" colspan="2">
+                                            <div class="btn-group">
                             <button type="button" id="decodebutton" class="btn btn-primary">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
-                                    class="bi bi-chevron-double-left" viewBox="0 0 16 16">
-                                    <path fill-rule="evenodd"
-                                        d="M8.354 1.646a.5.5 0 0 1 0 .708L2.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z" />
-                                    <path fill-rule="evenodd"
-                                        d="M12.354 1.646a.5.5 0 0 1 0 .708L6.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z" />
-                                </svg> Decode
+                                                    <i class="bi bi-arrow-left me-2"></i>Decode
                             </button>
-                            <button type="button" id="clearhex" class="btn btn-primary">
-                                Clear hex
+                                                <button type="button" id="clearhex" class="btn btn-outline-secondary">
+                                                    <i class="bi bi-trash me-2"></i>Clear Hex
                             </button>
+                                            </div>
+                                        </div>
                         </td>
                     </tr>
                     <tr>
-                        <td colspan="2" id="statusmessage">Status: <span id="statusText"></span></td>
+                                    <td colspan="3">
+                                        <div id="statusmessage" class="alert alert-success mb-0" role="alert">
+                                            <i class="bi bi-info-circle me-2"></i>
+                                            Status: <span id="statusText" class="text-success">Ready</span>
+                                        </div>
+                                    </td>
                     </tr>
                 </tfoot>
             </table>
-            <table class="table">
-                <tbody>
-                    <tr>
-                        <td>
-                            <div class="actionheader">
-                                Upload and decode <strong> .raw </strong> file:
+                    </div>
+
+                    <div class="d-flex gap-3 mt-4">
+                        <div class="input-group">
+                            <input type="file" class="form-control" id="rawfile" accept=".raw">
                             </div>
-                            <p class="instructions font-12">
-                                Select a <strong> .raw </strong> file to upload from your
-                                computer. It will be decoded and the corresponding listing
-                                displayed above.
-                            </p>
-                            <div>
-                                <input type="hidden" name="MAX_FILE_SIZE" value="10000" />
-                                <input name="rawfile" type="file" id="rawfile" class="w-100 mb-2" />
-                                <button class="btn btn-primary" id="upload">
-                                    Upload...
+                        <button type="button" id="downloadbutton" class="btn btn-primary">
+                            <i class="bi bi-download me-1"></i>Download
                                 </button>
                             </div>
-                            <div id="fileContent"></div>
-                        </td>
-                        <td>
-                            <div class="actionheader">
-                                Encode and download <strong> .raw </strong> file:
+                </div>
                             </div>
-                            <p class="instructions font-12">
-                                Click on the <strong>Encode</strong> button to encode your
-                                program and then download it as a <strong> .raw </strong> file
-                                by clicking on the <strong>Download</strong> button.
-                            </p>
-                            <button type="button" id="downloadbutton" class="btn btn-primary">
-                                Download
-                            </button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
         </div>
 
+        <!-- Instructions Tab -->
         <div id="Instructions" class="tabcontent">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h3 class="card-title mb-4">
+                        <i class="bi bi-book me-2"></i>Instructions
+                    </h3>
             <div class="actionheader">
                 A few notes on program input:
             </div>
@@ -309,6 +310,7 @@
                         <td>STO+, STO-</td>
                         <td></td>
                         <td>ST+, ST-</td>
+                            </tr>
                     <tr>
                         <td>STO×, STO÷</td>
                         <td>STO*, STO/</td>
@@ -460,62 +462,106 @@
                     </tr>
                 </tbody>
             </table>
+                </div>
+            </div>
         </div>
 
+        <!-- Version History Tab -->
         <div id="Version History" class="tabcontent">
-            <h3>Version History</h3>
-            <ul>
-                <li>
-                    <b>20230920</b> &minus; Converted to JavaScript only.
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h3 class="card-title mb-4">
+                        <i class="bi bi-clock-history me-2"></i>Version History
+                    </h3>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">JavaScript Conversion</h6>
+                                <small class="text-muted">Converted to JavaScript only</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20230920</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Moved to a server hosting all the decoder/encoders</h6>
+                                <small class="text-muted">20201001</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20201001</span>
                 </li>
-                <li>
-                    <b>20201001</b> &minus; Moved to a server hosting all the decoder/encoders
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Added support for decoding of synthetics in .raw data</h6>
+                                <small class="text-muted">20190828</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20190828</span>
                 </li>
-                <li>
-                    <b>20190828</b> &minus; Added support for decoding of synthetics in .raw data
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Fixed separation and listing of multiple prgms in a RAW file and added XROM a,b support</h6>
+                                <small class="text-muted">20190827</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20190827</span>
                 </li>
-                <li>
-                    <b>20190827</b> &minus; Fixed separation and listing of multiple prgms in a RAW file and added XROM a,b support
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Added support for LSTO local variables and for YMD date mode</h6>
+                                <small class="text-muted">20190629</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20190629</span>
                 </li>
-                <li>
-                    <b>20190629</b> &minus; Added support for LSTO local variables and for YMD date mode
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Bugfix: Allow numbers not to be null-terminated in .raw files and allow leading zero to be omitted</h6>
+                                <small class="text-muted">20180218</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20180218</span>
                 </li>
-                <li>
-                    <b>20180218</b> &minus; Bugfix: Allow numbers not to be null-terminated in .raw files and allow leading zero to be omitted
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Bugfix: jQuery-UI altered the font in the listing textareas. Fixed</h6>
+                                <small class="text-muted">20180112</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20180112</span>
                 </li>
-                <li>
-                    <b>20180112</b> &minus; Bugfix: jQuery-UI altered the font in the listing textareas. Fixed
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Bugfix: encoder automatically translates typographical quotes, added tabs on decoder page</h6>
+                                <small class="text-muted">20180106</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20180106</span>
                 </li>
-                <li>
-                    <b>20180106</b> &minus; Bugfix: encoder automatically translates typographical quotes, added tabs on decoder page
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Added ability to comment code and program counter column, improved scrolling synchronisation</h6>
+                                <small class="text-muted">20170709</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20170709</span>
                 </li>
-                <li>
-                    <b>20170709</b> &minus; Added ability to comment code and program counter column, improved scrolling synchronisation
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Bugfix: final END no longer contributes to code length</h6>
+                                <small class="text-muted">20170707</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20170707</span>
                 </li>
-                <li>
-                    <b>20170707</b> &minus; Bugfix: final END no longer contributes to code length
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Initial release</h6>
+                                <small class="text-muted">20170705</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">20170705</span>
                 </li>
-                <li><b>20170705</b> &minus; Initial release</li>
             </ul>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="footer"></div>
+
+    <footer class="footer mt-auto py-3 bg-light">
+        <div class="container text-center">
+            <span class="text-muted">DM42 Programming Tool &copy; 2025</span>
+        </div>
+    </footer>
 </body>
-<script>
-    document.getElementById("defaultOpen").click();
-
-    var statusTextElement = document.getElementById("statusText");
-
-    if (status.success) {
-        statusTextElement.textContent = "OK";
-    } else {
-        var errorMsgSpan = document.createElement("span");
-        errorMsgSpan.className = "errormsg";
-        errorMsgSpan.textContent = status.error;
-        statusTextElement.appendChild(errorMsgSpan);
-    }
-
-
-</script>
 
 </html>

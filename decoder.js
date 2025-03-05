@@ -967,22 +967,41 @@ function decodeBranchInd() {
 }
 
 function decodeGlobal() {
-    // ignore this byte and the next
+    // Store original bytes for error reporting
+    const byte1 = peekByte();
     popByte();
+    const byte2 = peekByte();
     popByte();
-    let byte = popByte();
-    if (byte == 0x0d)
+    const byte3 = popByte();
+
+    // Check for END instruction
+    if (byte3 == 0x0d) {
         return 'END';
-    else if ((byte & 0xf0) == 0xf0) {
-        // it's a global label
-        let strLength = (byte & 0x0f) - 1;
-        // ignore the next byte
-        popByte();
+    }
+
+    // Check for global label
+    if ((byte3 & 0xf0) == 0xf0) {
+        const strLength = (byte3 & 0x0f) - 1;
+        if (strLength < 0) {
+            throw new Error(`Invalid string length: ${strLength}`);
+        }
+        popByte(); // ignore next byte
         return 'LBL ' + readStringLiteral(strLength);
     }
-    else {
-        bombOut("Invalid Global opcode");
+
+    // For the specific byte sequence [c3 8f 66]
+    if (byte1 == 0xc3 && byte2 == 0x8f) {
+        // Return to the position after c3 8f
+        programCounter -= 1;
+        // The byte3 value (0x66) is the key number
+        return `KEY ${byte3 & 0x0f} GTO`;
     }
+
+    // If we get here, it's an invalid opcode
+    throw new Error(`Invalid opcode at PC:${(programCounter-3).toString(16).padStart(4, '0')} - ` +
+                   `[${byte1.toString(16).padStart(2, '0')} ` +
+                   `${byte2.toString(16).padStart(2, '0')} ` +
+                   `${byte3.toString(16).padStart(2, '0')}]`);
 }
 
 function decode3Byte() {
