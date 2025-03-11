@@ -511,6 +511,73 @@ function upload_file(event) {
   }
 }
 
+function compareEncodeDecode(originalListing) {
+  // First encode the original listing
+  const encodedResult = encodeListing(originalListing);
+  
+  if (!encodedResult.success) {
+    return {
+      success: false,
+      error: `Encoding failed: ${encodedResult.error}`,
+      differences: []
+    };
+  }
+
+  // Get the hex data
+  const hexData = encodedResult.hex.join('');
+  
+  // Now decode the hex data
+  const decodedResult = decodeHex(hexData);
+  
+  if (!decodedResult.success) {
+    return {
+      success: false,
+      error: `Decoding failed: ${decodedResult.error}`,
+      differences: []
+    };
+  }
+
+  // Helper function to clean a line by removing line numbers and trimming
+  const cleanLine = (line) => {
+    if (!line) return null;
+    // Remove line numbers in format "01▸" or "01 " or just numbers at start
+    return line.replace(/^\d+[\s▸]/, '').trim();
+  };
+
+  // Split listings into lines and filter out empty lines and headers
+  const originalLines = originalListing.split('\n')
+    .map(line => cleanLine(line))
+    .filter(line => line && !line.startsWith('00 {') && !line.startsWith('{ '));
+    
+  const decodedLines = decodedResult.listing
+    .slice(1)  // Skip the first line which is always the program header
+    .map(line => cleanLine(line))
+    .filter(line => line);
+
+  // Compare the lines
+  const differences = [];
+  const maxLines = Math.max(originalLines.length, decodedLines.length);
+
+  for (let i = 0; i < maxLines; i++) {
+    const originalLine = i < originalLines.length ? originalLines[i] : null;
+    const decodedLine = i < decodedLines.length ? decodedLines[i] : null;
+
+    if (originalLine !== decodedLine) {
+      differences.push({
+        line: i + 1,
+        original: originalLine,
+        decoded: decodedLine
+      });
+    }
+  }
+
+  return {
+    success: differences.length === 0,
+    error: differences.length ? 'Differences found between original and decoded listings' : '',
+    differences
+  };
+}
+
 function encodeProgram() {
   const listing = document.getElementById("dm42listing").value;
   const postData = JSON.stringify({ listing: listing });
@@ -527,6 +594,20 @@ function encodeProgram() {
       
       if (status_val && status_val.pc && Array.isArray(status_val.pc)) {
         document.getElementById("dm42pc").value = status_val.pc.join("\n");
+      }
+      
+      // Add comparison test
+      const comparisonResult = compareEncodeDecode(parsedData.listing);
+      if (!comparisonResult.success) {
+        let message = comparisonResult.error + "\n\nDifferences found:";
+        comparisonResult.differences.forEach(diff => {
+          message += `\nLine ${diff.line}:\n`;
+          message += `  Original: ${diff.original || '(none)'}\n`;
+          message += `  Decoded:  ${diff.decoded || '(none)'}`;
+        });
+        showNotification(message, "error", 10000);
+      } else {
+        showNotification("Encode/decode consistency check passed", "success", 3000);
       }
       
       if (status_val) {
@@ -662,4 +743,57 @@ function syncScroll(event) {
   if (lineNumbersDiv) {
     lineNumbersDiv.scrollTop = textarea.scrollTop;
   }
+}
+
+function runTestProgram() {
+  const testProgram = document.getElementById("dm42listing").value;
+  
+  // First test - encode the program
+  const encodedResult = encodeListing(testProgram);
+  if (!encodedResult.success) {
+    showNotification(`Encoding failed: ${encodedResult.error}`, "error", 10000);
+    return;
+  }
+
+  // Get the hex data
+  const hexData = encodedResult.hex.join('');
+  
+  // Second test - decode the hex
+  const decodedResult = decodeHex(hexData);
+  if (!decodedResult.success) {
+    showNotification(`Decoding failed: ${decodedResult.error}`, "error", 10000);
+    return;
+  }
+
+  // Compare hex values
+  const reEncodedResult = encodeListing(decodedResult.listing.join('\n'));
+  if (!reEncodedResult.success) {
+    showNotification(`Re-encoding failed: ${reEncodedResult.error}`, "error", 10000);
+    return;
+  }
+
+  const originalHex = hexData.replace(/\s/g, '');
+  const reEncodedHex = reEncodedResult.hex.join('').replace(/\s/g, '');
+
+  if (originalHex !== reEncodedHex) {
+    showNotification("Hex mismatch between original and re-encoded program", "error", 10000);
+    console.log('Original hex:', originalHex);
+    console.log('Re-encoded hex:', reEncodedHex);
+    return;
+  }
+
+  // Compare program structure
+  const comparisonResult = compareEncodeDecode(testProgram);
+  if (!comparisonResult.success) {
+    let message = "Program structure mismatch:\n";
+    comparisonResult.differences.forEach(diff => {
+      message += `\nLine ${diff.line}:\n`;
+      message += `  Original: ${diff.original || '(none)'}\n`;
+      message += `  Decoded:  ${diff.decoded || '(none)'}`;
+    });
+    showNotification(message, "error", 10000);
+    return;
+  }
+
+  showNotification("Test program passed all encode/decode consistency checks!", "success", 5000);
 }
