@@ -168,6 +168,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const downloadListingBtn = document.getElementById("downloadlistingbutton");
   downloadListingBtn.addEventListener("click", downloadListing);
 
+  document.getElementById("copylistingbutton").addEventListener("click", copyListing);
+
   document.getElementById("clearsource").addEventListener("click", function() {
     document.getElementById("dm42listing").value = "";
     makeDirty();
@@ -236,6 +238,32 @@ function download() {
     createAndDownloadFile(hexdata, 'application/octet-stream', 'dm42_program_', '.raw');
     showNotification(`Raw file saved as ${filename}`, "success", 3000);
   }
+}
+
+function copyListing() {
+  const textarea = document.getElementById("dm42listing");
+  const listingText = textarea.value;
+  if (!listingText.trim()) {
+    showNotification("Nothing to copy. The listing is empty.", "error", 3000);
+    return Promise.resolve(false);
+  }
+
+  const copied = () => { showNotification("Listing copied to clipboard", "success", 3000); return true; };
+  // Older browsers and non-HTTPS pages have no Clipboard API: select the text and use execCommand.
+  const fallback = () => {
+    textarea.focus();
+    textarea.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    if (ok) return copied();
+    showNotification("Could not copy automatically. The listing is selected: press Ctrl+C (Cmd+C on Mac).", "error", 6000);
+    return false;
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(listingText).then(copied, fallback);
+  }
+  return Promise.resolve(fallback());
 }
 
 function downloadListing() {
