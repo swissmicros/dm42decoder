@@ -274,20 +274,39 @@
   const me = Math.random().toString(36).slice(2), WHERE = document.body.dataset.calcWhere || 'page';
   let paused = false, openedWindow = null;
   const post = m => chan && chan.postMessage({ ...m, from: me, where: WHERE });
-  // ask the others; resolves with the replies that arrive within the time limit
+  // ask the others; resolves with the replies that arrive within the time limit. A window that answers "hold"
+  // (the DM42n saving its state before it hands over) is waited for until its ack, at most 5 s.
   const ask = (type, extra = {}, ms = 350) => new Promise(res => {
     if (!chan) return res([]);
-    const id = Math.random().toString(36).slice(2), got = [];
-    const h = ev => { const m = ev.data; if (m && m.to === me && m.re === id) got.push(m); };
+    const id = Math.random().toString(36).slice(2), got = [], holding = new Set();
+    let timer = 0;
+    const done = () => { clearTimeout(timer); chan.removeEventListener('message', h); res(got); };
+    const h = ev => {
+      const m = ev.data; if (!m || m.to !== me || m.re !== id) return;
+      if (m.type === 'hold') { holding.add(m.from); clearTimeout(timer); timer = setTimeout(done, 5000); return; }
+      got.push(m);
+      if (holding.delete(m.from) && !holding.size) done();
+    };
     chan.addEventListener('message', h); post({ type, id, ...extra });
-    setTimeout(() => { chan.removeEventListener('message', h); res(got); }, ms);
+    timer = setTimeout(done, ms);
   });
-  const active = () => !!calc && !paused;
+  const active = () => (!!calc || !!dm) && !paused;
+  // the DM42n saves its state (flush) and stops; a running program or an open menu keeps the last autosave
+  async function stopDM42n() {
+    const d = dm; if (!d) return;
+    dm = null; dmStarting = null; window.DM42n = null;
+    try { await d.flush(); } catch {}
+    d.destroy();
+  }
+  function setPausedUi(on) {
+    for (const id of ['calcBody', 'dm42nWrap']) if ($(id)) $(id).classList.toggle('paused', on);
+  }
   function pause(where) {
     paused = true;
     if (calc) { calc.stop(); calc = null; }
+    if (dm) stopDM42n();
     starting = null;
-    $('calcBody').classList.add('paused'); $('calcBody').classList.remove('ready');
+    setPausedUi(true); $('calcBody').classList.remove('ready');
     const o = $('calcPaused');
     if (o) o.querySelector('p').textContent = where === 'app' ? 'The calculator is open in its own window.' : where === 'page' ? 'The calculator is in use on the encoder/decoder page.' : 'The calculator is in use in another window.';
   }
@@ -295,7 +314,15 @@
     const m = ev.data; if (!m || m.from === me || (m.to && m.to !== me)) return;
     if (m.type === 'ping') { if (active()) post({ type: 'ack', to: m.from, re: m.id, active: true }); }
     else if (m.type === 'claim') {
-      if (active()) { if (!calc.running()) calc.save(); pause(m.where); post({ type: 'ack', to: m.from, re: m.id, active: true }); }
+      if (active()) {
+        if (calc && !calc.running()) calc.save();
+        if (dm) { // the new window must not read the DM42n's state before it is saved
+          post({ type: 'hold', to: m.from, re: m.id }); paused = true;
+          stopDM42n().then(() => { pause(m.where); post({ type: 'ack', to: m.from, re: m.id, active: true }); });
+          return;
+        }
+        pause(m.where); post({ type: 'ack', to: m.from, re: m.id, active: true });
+      }
       else if (paused && $('calcPaused')) pause(m.where);
     } else if (m.type === 'import') {
       if (active()) { loadProgram(Uint8Array.from(m.bytes), m.names, true); post({ type: 'ack', to: m.from, re: m.id, active: true }); }
@@ -305,13 +332,18 @@
       else if (paused && $('calcPaused')) $('calcPaused').querySelector('p').textContent = 'The calculator window was closed.';
     }
   });
-  addEventListener('pagehide', () => { if (active()) { if (!calc.running()) calc.save(); post({ type: 'closed' }); } });
-  function resume() { paused = false; $('calcBody').classList.remove('paused'); return start(true); }
+  addEventListener('pagehide', () => {
+    if (!active()) return;
+    if (calc && !calc.running()) calc.save();
+    if (dm) dm.flush().catch(() => {}); // the embed also saves by itself about half a second after each change
+    post({ type: 'closed' });
+  });
+  function resume() { paused = false; setPausedUi(false); return start(true); }
 
   // take: true = take the calculator from another window; false = only start if no other window runs it
   function start(take = false) {
     // without dm42-embed/ Plus42 starts instead; after a failed DM42n start the error stays shown until Start or Load
-    if (dm42nWanted()) return dm42n().then(d => { if (!d && !dmError) return start(take); });
+    if (dm42nWanted()) return dm42n(take).then(d => { if (!d && dmFailed && !dmError) return start(take); });
     if (calc) return Promise.resolve();
     if (paused && !take) return Promise.resolve();
     if (!starting) starting = (async () => {
@@ -320,7 +352,7 @@
         const wasm = await fetchWasm();
         if (chan) {
           if (!take && (await ask('ping')).some(r => r.active)) { pause(); starting = null; return; }
-          await ask('claim'); paused = false; $('calcBody').classList.remove('paused');
+          await ask('claim'); paused = false; setPausedUi(false);
         }
         const s = wantedSize();
         calc = await createPlus42({
@@ -359,27 +391,35 @@
   // ---- the DM42n: in DM42 mode the encoder/decoder page runs the real DM42n firmware (DM42PGM with Free42),
   // the DM42n simulator's embed in dm42-embed/ next to the page. Without that folder the page uses Plus42 as before.
   // Copyright (C) 2026 SwissMicros GmbH. SPDX-License-Identifier: GPL-2.0-only
-  let dm = null, dmStarting = null, dmError = false, dmFailed = WHERE !== 'page' || !$('dm42n');
+  let dm = null, dmStarting = null, dmError = false, dmFailed = !$('dm42n');
   // the module only (17 KB): dm42.wasm is downloaded when the DM42n is first shown or used
   const dmModule = dmFailed ? null : import(new URL('dm42-embed/dm42-embed.js', location.href).href)
     .catch(() => { dmFailed = true; showCalc(); return null; });
   const dm42nWanted = () => !dmFailed && !plus42();
   const calcName = () => dm42nWanted() ? 'DM42n' : 'Plus42';
-  function dm42n() {
+  function dm42n(take = false) {
     if (dm) return Promise.resolve(dm);
+    if (paused && !take) return Promise.resolve(null);
     if (!dmStarting) dmStarting = (async () => {
-      const mod = await dmModule; if (!mod) return null;
+      const mod = await dmModule; if (!mod) { dmStarting = null; return null; }
+      // only one window runs a calculator: the one that had it saves its state and stops before this one reads it
+      if (chan) {
+        if (!take && (await ask('ping')).some(r => r.active)) { pause(); dmStarting = null; return null; }
+        await ask('claim'); paused = false; setPausedUi(false);
+      }
       let h = null;
       try {
         h = await mod.mountDM42($('dm42n'), { onProgress: (got, total) =>
           say(`Loading the DM42n… ${(got / 1048576).toFixed(1)}${total && got <= total ? ' of ' + (total / 1048576).toFixed(1) : ''} MB`) });
         await h.ready;
         dm = window.DM42n = h; // for testing from the console
-        say('DM42n ready. Press <b>Load program into calculator</b>, then XEQ and pick the program from the menu.');
+        if (paused) { stopDM42n(); return null; } // another window took over while this one started
+        if (WHERE !== 'app') say('DM42n ready. Press <b>Load program into calculator</b>, then XEQ and pick the program from the menu.');
+        else if (!store.get('dm42nAppTip')) { store.set('dm42nAppTip', 1); say('DM42n ready. MENU in the corner has programs, the mode and more.'); }
         return dm;
       } catch (e) {
         if (h) h.destroy();
-        dmFailed = dmError = true; showCalc();
+        dmStarting = null; dmFailed = dmError = true; showCalc();
         say(`<span class="err">DM42n: ${esc(e.message || e)}. Plus42 is used instead.</span>`);
         return null;
       }
@@ -389,17 +429,20 @@
   // one calculator at a time: the DM42n in DM42 mode, Plus42 in Plus42 mode (and when the DM42n is missing)
   const intro = $('calcIntro') && $('calcIntro').innerHTML, credit = $('calcCredit') && $('calcCredit').innerHTML;
   function showCalc() {
-    if (WHERE !== 'page') return;
     const d = dm42nWanted();
-    if ($('dm42n')) $('dm42n').hidden = !d;
+    if ($('dm42nWrap')) $('dm42nWrap').hidden = !d;
     $('calcBody').hidden = d;
-    for (const id of ['calcShot', 'calcDisplay', 'calcDetach']) if ($(id)) $(id).hidden = d;
-    if ($('pcKeys')) $('pcKeys').closest('label').hidden = d;
+    if ($('calcPaused')) (d ? $('dm42nWrap') : $('calcBody')).appendChild($('calcPaused'));
+    // what only Plus42 has: display image, size and GrMod, skins, its PC key map, paste
+    for (const id of ['calcShot', 'calcDisplay', 'calcPaste', 'calcNormal', 'dmMenu']) if ($(id)) $(id).hidden = id === 'dmMenu' ? !d : d;
+    for (const id of ['pcKeys', 'dsNote']) if ($(id)) ($(id).closest('label') || $(id)).hidden = d;
+    document.querySelectorAll('[data-plus42-only]').forEach(e => { e.hidden = d; });
+    dispatchEvent(new CustomEvent('dm42calcshown', { detail: d ? 'dm42n' : 'plus42' }));
     if ($('calcToggle')) $('calcToggle').querySelector('span').textContent = `${$('calcSec').hidden ? 'Show' : 'Hide'} ${calcName()} Calculator`;
     if ($('calcIntro')) $('calcIntro').innerHTML = d ? 'The encoded program goes straight into the DM42n: the real DM42n firmware (DM42PGM with Free42), running in this page. No file to save and import: press <b>Load program into calculator</b>, then XEQ. Plus42 mode uses Plus42 instead.' : intro;
     if ($('calcCredit')) $('calcCredit').innerHTML = d ? 'Calculator: the <a href="https://tech.swissmicros.com/dm42/">DM42n simulator</a> (DM42PGM firmware with Free42) © SwissMicros GmbH, GNU GPL v2 (<a href="dm42-embed/README.txt">source and licence</a>). Free42 © 2004–2026 Thomas Okken.' : credit;
   }
-  on('p42', 'change', () => { showCalc(); if ($('calcSec') && !$('calcSec').hidden) start(); });
+  on('p42', 'change', () => { showCalc(); if (WHERE === 'app' || ($('calcSec') && !$('calcSec').hidden)) start(); });
   async function loadDM42n(bytes, names) {
     const d = await dm42n(); if (!d) return null; // the DM42n could not start: Plus42 takes the program
     const r = await d.importRaw(bytes);
@@ -465,16 +508,18 @@
     try { const t = await navigator.clipboard.readText(); calc.paste(t); say('Pasted into X.'); }
     catch { say('The browser did not allow reading the clipboard.'); }
   });
+  // Web42 opened from the encoder/decoder page starts in the page's mode (calc.html?mode=plus42 or ?mode=dm42)
+  if (WHERE === 'app' && $('p42')) { const q = new URLSearchParams(location.search).get('mode'); if (q) $('p42').checked = q === 'plus42'; }
   syncSizeUi(); paint(); showCalc();
   // ---- open the stand-alone calculator in its own window; it takes the calculator over when it starts ----
   on('calcDetach', 'click', ev => {
     ev.preventDefault();
     const h = Math.min(screen.availHeight - 40, 980), w = Math.round(Math.min(h * 0.56, screen.availWidth));
-    const win = open('calc.html', 'dm42calc', `popup,width=${w},height=${h}`);
-    if (win) { openedWindow = win; win.focus(); } else location.href = 'calc.html';
+    const win = open(`calc.html?mode=${plus42() ? 'plus42' : 'dm42'}`, 'dm42calc', `popup,width=${w},height=${h}`);
+    if (win) { openedWindow = win; win.focus(); } else location.href = `calc.html?mode=${plus42() ? 'plus42' : 'dm42'}`;
   });
   // for the stand-alone page (calc.html)
-  window.DM42Calc = { start, resume, loadProgram, progNames, setSkin, say, esc, plus42, applyMode,
+  window.DM42Calc = { start, resume, loadProgram, progNames, setSkin, say, esc, plus42, applyMode, dm42nShown: dm42nWanted,
     setZoom: z => { if (Math.abs(z - zoom) > 0.01) { zoom = z; paint(); } }, active, skins: Object.keys(SKINS) };
   // ---- show / hide: collapsed by default; plus42.wasm is only downloaded once the calculator is shown ----
   on('calcToggle', 'click', () => {

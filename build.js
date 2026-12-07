@@ -66,10 +66,17 @@ const page = file => {
   if (/\{\{[A-Z_]+\}\}/.test(html)) throw new Error(file + ': unfilled placeholder: ' + html.match(/\{\{[A-Z_]+\}\}/)[0]);
   return html;
 };
+// The DM42n (dm42-embed/, if present): its files go into the offline cache, and the cache name carries the embed's
+// commit (from its README.txt), so a new dm42.wasm replaces the old one.
+const embedReadme = path.join(__dirname, 'dm42-embed', 'README.txt');
+const embedCommit = fs.existsSync(embedReadme) ? (fs.readFileSync(embedReadme, 'utf8').match(/commit ([0-9a-f]{7,})/) || [])[1] : null;
+const EMBED_FILES = ['dm42-embed.js', 'worker.js', 'dm42.mjs', 'dm42.wasm', 'assets/dm42n.png'].map(f => `'dm42-embed/${f}'`);
+const swFill = s => s.replace('{{EMBED_CACHE}}', embedCommit ? '-' + embedCommit : '')
+  .replace('{{EMBED_FILES}}', embedCommit ? ',\n  ' + EMBED_FILES.join(', ') : '');
 const outputs = [
   ['DM42EncoderDecoder.html', page('index.html')],
   ['calc.html', page('calc.html')],
-  ['sw.js', fill(src('sw.js'))],
+  ['sw.js', swFill(fill(src('sw.js')))],
 ];
 
 let stale = false;

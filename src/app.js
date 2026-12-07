@@ -30,8 +30,16 @@
     }
     return [W, H];
   }
+  // the DM42n (DM42 mode) keeps its own proportions: as wide as the stage allows, its height following
+  // (from its current width / height: the face redraws itself after a resize, so its new height comes later)
+  function fitDM42n() {
+    const w = $('dm42nWrap'), [W, H] = area(), r = w.offsetWidth / w.offsetHeight;
+    const want = Math.floor(r > 0 && isFinite(r) ? Math.min(W, H * r) : Math.min(W, 400));
+    if (Math.abs(want - w.offsetWidth) > 1) w.style.width = want + 'px';
+  }
   function fit() {
     if (fitting) return; fitting = true;
+    if (C.dm42nShown()) { fitDM42n(); fitting = false; return; }
     body.classList.remove('fill'); body.style.height = '';
     m = fitMode === 'fill' ? 0 : 10;
     const [W, H] = area();
@@ -69,7 +77,8 @@
   const showSkin = name => { $('skinName').textContent = SKIN_NAMES[name] || name; };
   addEventListener('dm42skin', ev => { showSkin(ev.detail); requestAnimationFrame(fit); });
   showSkin(store.get('dm42calcSkin') || 'photo');
-  if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(body);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => fit()); ro.observe(body); ro.observe($('dm42nWrap')); }
+  addEventListener('dm42calcshown', () => requestAnimationFrame(fit));
 
   // ---- the menu, from the strip above the display ----
   const menu = $('menu');
@@ -84,7 +93,7 @@
       ` · ${fitMode}, scale ${(parseFloat(($('fit').style.transform.match(/scale\(([\d.]+)\)/) || [])[1]) || 1).toFixed(2)}` +
       (navigator.standalone || matchMedia('(display-mode: standalone)').matches ? ' · app' : ' · browser');
   }
-  $('menuBtn').addEventListener('click', openMenu);
+  $('menuBtn').addEventListener('click', openMenu); $('dmMenu').addEventListener('click', openMenu);
   // a tap anywhere above the display opens the menu too (the strip, the case's edge, the top of the screen),
   // except on keys and other controls
   // (pointer events, as iPhone Safari sends no click for a tap on an area that is not clickable)

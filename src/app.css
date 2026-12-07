@@ -77,3 +77,6 @@ body.wide .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top));transform
 /* screen measurements in About, to help fit odd screens */
 #menu .diag{font:500 11px "JetBrains Mono",monospace;color:#7d8086;margin-top:10px}
 .safeprobe{position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* the DM42n (DM42 mode): sized by app.js to fit the stage, centred; its menu button sits in the corner */
+.app .dm42nWrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:none}
+.dmMenu{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);z-index:6;font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:8px 10px;border-radius:8px;border:1px solid #444;background:rgba(20,20,22,.8);color:#ddd;cursor:pointer}

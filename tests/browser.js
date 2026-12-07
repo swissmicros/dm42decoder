@@ -66,10 +66,10 @@ async function step(name, fn) { try { await fn(); } catch (e) { check(false, `${
       await page.keyboard.press('Escape');
 
       await page.check('#p42');
-      await page.waitForFunction(() => !document.getElementById('calcBody').hidden && document.getElementById('dm42n').hidden, null, { timeout: T });
+      await page.waitForFunction(() => !document.getElementById('calcBody').hidden && document.getElementById('dm42nWrap').hidden, null, { timeout: T });
       if (process.env.SHOT) await page.locator('#calcSec').screenshot({ path: path.join(__dirname, '.cache', 'plus42-mode.png') });
       await page.uncheck('#p42');
-      await page.waitForFunction(() => document.getElementById('calcBody').hidden && !document.getElementById('dm42n').hidden, null, { timeout: T });
+      await page.waitForFunction(() => document.getElementById('calcBody').hidden && !document.getElementById('dm42nWrap').hidden, null, { timeout: T });
       check(hasSQ(await programs(page)), 'toggle: Plus42 mode on shows Plus42; off again shows the same DM42n with SQ');
       if (process.env.SHOT) {
         for (const [w, n] of [[1280, 'desktop'], [390, 'phone']]) {
@@ -98,6 +98,49 @@ async function step(name, fn) { try { await fn(); } catch (e) { check(false, `${
       await showCalc(page); await waitStatus(page, /could not load/);
       await page.waitForFunction(() => !document.getElementById('calcBody').hidden, null, { timeout: T });
       check(await visible(page, '#calcBody'), 'wasm-404: a failed DM42n download is reported and Plus42 takes over');
+      await ctx.close();
+    });
+    await step('detach', async () => {
+      const { ctx, page } = await open(browser, base);
+      await showCalc(page); await waitDM42n(page);
+      await page.click('#calcLoad'); await waitStatus(page, /Loaded "SQ"/);
+      const [win] = await Promise.all([page.waitForEvent('popup'), page.click('#calcDetach')]);
+      win.on('pageerror', e => console.log('  popup error:', e.message));
+      await win.waitForFunction(() => window.DM42n, null, { timeout: T });
+      check(/mode=dm42/.test(win.url()) && hasSQ(await programs(win)) && await visible(win, '#dm42nWrap') && !(await visible(win, '#calcBody')),
+        'detach: Web42 opens in DM42 mode with the DM42n and the program the page had');
+      await page.waitForFunction(() => document.getElementById('dm42nWrap').classList.contains('paused') && !window.DM42n, null, { timeout: T });
+      check(await visible(page, '#calcPaused'), 'detach: the page shows "in its own window" and has stopped its DM42n');
+
+      await page.fill('#src', 'LBL "CU"\nENTER\nENTER\n×\n×\nRTN\nEND');
+      await page.click('#calcLoad'); await waitStatus(page, /own window/);
+      await win.waitForFunction(async () => (await window.DM42n.programs()).some(p => p.includes('CU')), null, { timeout: T });
+      check(true, 'detach: Load on the page reaches the DM42n in the other window');
+
+      await win.close({ runBeforeUnload: true });
+      await waitDM42n(page);
+      check((await programs(page)).some(p => p.includes('CU')), 'detach: closing the window gives the page back its DM42n, with CU');
+      await ctx.close();
+    });
+
+    await step('web42', async () => {
+      const ctx = await browser.newContext();
+      const page = await ctx.newPage();
+      page.on('pageerror', e => console.log('  page error:', e.message));
+      await page.goto(base + '/calc.html');
+      await waitDM42n(page);
+      check(await visible(page, '#dm42nWrap') && await visible(page, '#dmMenu') && !(await visible(page, '#calcBody')), 'web42: DM42 mode runs the DM42n, with a MENU button');
+      await page.click('#dmMenu');
+      check(await page.evaluate(() => document.getElementById('menu').open) && !(await visible(page, '[data-plus42-only]')) && await visible(page, '#p42') && !(await visible(page, '#calcPaste')),
+        'web42: MENU opens the menu, without the skins and Paste that only Plus42 has');
+      await page.click('#menuClose');
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.waitForFunction(async () => (await caches.keys()).some(k => /-[0-9a-f]{7,}$/.test(k)) &&
+        !!(await caches.match('dm42-embed/dm42.wasm')), null, { timeout: T });
+      await ctx.setOffline(true);
+      await page.reload(); await waitDM42n(page);
+      check(true, 'web42 offline: the DM42n starts from the service worker\'s cache');
+      if (process.env.SHOT) await page.screenshot({ path: path.join(__dirname, '.cache', 'web42-dm42n.png') });
       await ctx.close();
     });
   } finally { await browser.close(); server.close(); }

@@ -23,12 +23,13 @@
 <body class="app" data-calc-where="app">
 <main id="stage"><div id="fit">
 <!--{{CALCBODY}}-->
-</div></main>
+</div><div class="dm42nWrap" id="dm42nWrap" hidden><div class="dm42n" id="dm42n"></div></div></main>
+<button type="button" class="dmMenu" id="dmMenu" aria-haspopup="dialog" hidden>MENU</button>
 <div id="calcStatus" class="toast" role="status" aria-live="polite"></div>
 
 <dialog id="menu" aria-labelledby="menuTitle">
   <div class="mh"><h2 id="menuTitle">Web42</h2><span class="ver">v{{VERSION}}</span><button type="button" class="x" id="menuClose" aria-label="Close menu">×</button></div>
-  <section>
+  <section data-plus42-only>
     <h3>Skin: <span id="skinName" class="cur"></span></h3>
     <div class="skins" role="radiogroup" aria-label="Skin">
       <button type="button" role="radio" data-skin="photo"><img alt="" src="{{THUMB_PHOTO}}"><span>Photo Realistic</span></button>
