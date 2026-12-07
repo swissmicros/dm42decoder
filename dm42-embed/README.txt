@@ -31,8 +31,8 @@ This folder as a whole is distributed under the GNU General Public License,
 version 2 (COPYING.txt), because dm42.wasm contains Free42 (GPL-2.0-only).
 SwissMicros' own code in it is GPL-2.0-or-later (the notices of the parts
 under other licences are in LICENSES/). The complete source of this build, the
-simulator at commit 4a00986 with the DM42PGM and Free42 sources it is built
-from, is at https://tech.swissmicros.com/dm42/source/dm42-4a00986.tar.gz; its README.md says how to build this folder from it.
+simulator at commit 3102a9f with the DM42PGM and Free42 sources it is built
+from, is at https://tech.swissmicros.com/dm42/source/dm42-3102a9f.tar.gz; its README.md says how to build this folder from it.
 
 The face image assets/dm42n.png is not under the GPL: it is © SwissMicros
 GmbH, and anyone may use, copy and redistribute it, also on pages SwissMicros

@@ -38,6 +38,12 @@ export interface Dm42Embed {
   stack(): Promise<Dm42StackEntry[]>;
   /** Called after each call above and each key the visitor lets go; returns the remover. */
   onChange(cb: () => void): () => void;
+  /**
+   * Saves the state now and resolves once it is stored (with persist: in IndexedDB), instead of the autosave
+   * half a second after the last change. Call it before destroy() when another page takes the state over.
+   * Rejects `calculator busy` while a program runs or a menu or prompt waits.
+   */
+  flush(): Promise<void>;
   /** Clear all and restart; resolves when the calculator has booted again. */
   reset(): Promise<void>;
   /** Stops the calculator and empties the element. */
