@@ -34,6 +34,7 @@ jobs:
           cp calc.html sw.js manifest.webmanifest _site/
           cp -r icons _site/icons
           cp -r skins _site/skins
+          cp -r dm42-embed _site/dm42-embed
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
