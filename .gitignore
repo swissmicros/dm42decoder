@@ -34,3 +34,6 @@ $RECYCLE.BIN/
 
 # Test coverage
 coverage/
+
+# Encoder/decoder tests
+tests/.cache/

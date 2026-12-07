@@ -1,0 +1,215 @@
+/* DM42EncoderDecoder — styles. Copyright (C) 2026 Rudi Bjørn Rasmussen. SPDX-License-Identifier: GPL-2.0-only */
+/* VOICE: a precise bench tool, calm and dark.
+   IDEA: the DM42 itself — graphite case, the two listing panes read like its screen in PRGM mode.
+   PICTURE: the two editors are the picture; line numbers and hex sit side by side.
+   COLOUR: graphite case, LCD-paper text, the shift-key orange as the one accent.
+   TYPE: Inter Tight for labels, JetBrains Mono for code. LAYOUT: toolbar, two panes, status strip, reference. */
+:root{color-scheme:dark;--bg:#16181a;--case:#1f2225;--pane:#121416;--line:#2e3236;--ink:#e6e3da;--dim:#9a9d9f;--acc:#f0922b;--acch:#ffa443;--onacc:#1a1206;--ok:#7fc79a;--err:#ff7a6b;--warn:#f2c94c;
+  --btn:#2a2e32;--btnb:#3a3f44;--btnh:#33383d;--code:#25292c;--ro:#101213;--ph:#5d6266;--tagon:#3a2a12;--shade:rgba(0,0,0,.6)}
+:root[data-theme=light]{color-scheme:light;--bg:#e9ecef;--case:#ffffff;--pane:#fbfbfc;--line:#d3d8dd;--ink:#1c1f22;--dim:#5b6268;--acc:#b45a08;--acch:#9a4c06;--onacc:#ffffff;--ok:#1d7a3e;--err:#c0301f;--warn:#8a6100;
+  --btn:#f1f3f5;--btnb:#c6ccd2;--btnh:#e3e7ea;--code:#eceef1;--ro:#f0f1f3;--ph:#8a9096;--tagon:#fbe3c8;--shade:rgba(20,24,28,.45)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px max(3vw,14px);background:var(--case);border-bottom:1px solid var(--line)}
+h1{font-size:20px;font-weight:600;margin:0;letter-spacing:.2px}
+.ver{font-size:12px;font-weight:500;color:var(--dim);letter-spacing:0;margin-left:4px;vertical-align:middle}
+#themeBtn{margin-left:auto;min-height:36px}#aboutBtn{min-height:36px}
+#about{width:min(760px,calc(100vw - 24px));max-height:min(86vh,900px);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--case);color:var(--ink)}
+#about::backdrop{background:var(--shade)}
+#about .ah{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--case);border-bottom:1px solid var(--line)}
+#about .ah h2{margin:0;font-size:19px;font-weight:600}
+#about .ab{padding:6px 20px 22px;font-size:15px;line-height:1.6}
+#about h3{font-size:16px;color:var(--acc);margin:20px 0 6px}
+#about p,#about li{color:var(--ink)}#about ul,#about ol{padding-left:20px;margin:6px 0}#about li{margin:4px 0}
+#about a{color:var(--acc)}#about code{font-family:"JetBrains Mono",monospace;background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}
+#about .note{color:var(--dim);font-size:14px}
+h1 b{color:var(--acc);font-weight:600}
+.sub{color:var(--dim);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px max(3vw,14px);border-bottom:1px solid var(--line);align-items:center}
+button,.btn{font:500 14px "Inter Tight",sans-serif;color:var(--ink);background:var(--btn);border:1px solid var(--btnb);border-radius:7px;padding:0 14px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{background:var(--btnh)}
+button:focus-visible,.btn:focus-within,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+button.pri:hover{background:var(--acch)}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+label.chk{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:13px;cursor:pointer}
+.btn input{display:none}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding:14px max(3vw,14px)}
+.pane{display:flex;flex-direction:column;background:var(--case);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+.ph strong{color:var(--ink);font-weight:600;font-size:14px}
+.ph button{min-height:32px;padding:0 10px;font-size:13px}
+.ph{flex-wrap:wrap}.ph>span:not(.opts){flex:1}.opts{order:3;flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 18px;margin-top:-2px}.opts .chk{min-height:28px}
+input[type=checkbox]{accent-color:var(--acc);width:15px;height:15px}
+.ro{color:var(--acc)}
+#modeTag{font:600 12px "Inter Tight",sans-serif;padding:3px 8px;border-radius:5px;background:var(--btn);color:var(--dim)}
+#modeTag.on{background:var(--tagon);color:var(--acc)}
+textarea[readonly]{background:var(--ro);cursor:default}
+textarea{width:100%;height:min(66vh,640px);min-height:320px;resize:vertical;border:0;margin:0;padding:12px 14px;background:var(--pane);color:var(--ink);font:14px/1.55 "JetBrains Mono",ui-monospace,monospace;tab-size:4;white-space:pre;overflow:auto}
+textarea::placeholder{color:var(--ph)}
+textarea.drag{outline:2px dashed var(--acc);outline-offset:-6px}
+#status{margin:0 max(3vw,14px);padding:10px 14px;border-radius:8px;background:var(--case);border:1px solid var(--line);font:13px/1.5 "JetBrains Mono",monospace;min-height:42px}
+#status .ok{color:var(--ok)}#status .err{color:var(--err)}#status .warn{color:var(--warn)}
+#status a{color:var(--err);cursor:pointer;text-decoration:underline dotted}#status a.warn{color:var(--warn)}
+.ref{padding:18px max(3vw,14px) 34px;color:var(--dim);font-size:14px}
+.ref h2{color:var(--ink);font-size:16px;margin:0 0 8px}
+.ref .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 24px}
+.ref code{font-family:"JetBrains Mono",monospace;color:var(--ink);background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}textarea{height:46vh}.sep{display:none}}
+
+/* calculator */
+.calc{display:flex;flex-wrap:wrap;gap:28px;margin:18px max(3vw,14px) 0;padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--case)}
+.calcBody{flex:0 0 auto;width:460px;max-width:100%;padding:18px 30px 24px;border-radius:22px;background:#25282c;box-shadow:0 14px 36px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);outline:none}
+.calcBody:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.annun{display:flex;gap:14px;height:18px;margin:0 0 4px 2px;font:600 11px "JetBrains Mono",monospace;color:#8b9094}
+.annun span{opacity:.18}.annun span.on{opacity:1;color:#e9efcf}
+.lcdwrap{position:relative;width:400px;max-width:100%;margin:0 auto}
+#lcd{display:block;width:400px;max-width:100%;height:240px;border-radius:3px;box-shadow:0 0 0 6px #111316;image-rendering:pixelated;touch-action:manipulation}
+#calcStart{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.lcdcap{margin:10px 0 2px;text-align:center;font:11px "JetBrains Mono",monospace;color:#8b9094}
+.krow{display:grid;gap:6px 8px;margin-top:6px}.krow.six{grid-template-columns:repeat(6,minmax(0,1fr))}.krow.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.krow.soft{margin:8px 0 6px}.krow.soft .cs{display:none}.krow.soft button{min-height:24px;height:24px;background:#4a4f57}
+.ck{display:flex;flex-direction:column;gap:2px}.ck.wide{grid-column:span 2}
+.cs{height:14px;font:600 10px "Inter Tight",sans-serif;color:#f0922b;text-align:center;white-space:nowrap;overflow:hidden}
+.ck button{justify-content:center;min-height:32px;height:32px;padding:0;border:0;border-radius:6px;background:#3a3f46;color:#f1f1f1;font:600 13px "Inter Tight",sans-serif;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35);touch-action:manipulation;user-select:none}
+.krow.five .ck button{height:38px;min-height:38px;background:#2e3238}.krow.five .ck.num button{font-size:17px}
+.ck button:hover{background:#474d55}.ck button.down{transform:translateY(1px);box-shadow:none;filter:brightness(1.25)}
+.krow .ck.shift button{background:#f0922b}.krow .ck.shift button:hover{background:#ffa443}
+.calcBody.shifted .cs{color:#ffd29a}
+.calcSide{flex:1 1 360px;display:flex;flex-direction:column;gap:14px}
+.calcSide h2{margin:0;font-size:24px;line-height:1.15}.calcSide p{margin:0;color:var(--dim);max-width:62ch}
+.badge{align-self:flex-start;padding:2px 10px;border-radius:999px;background:var(--tagon);color:var(--acc);font-size:12px;font-weight:600}
+.cbtns{display:flex;flex-wrap:wrap;gap:8px}
+.dbox{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;max-width:600px}
+.dh{font-weight:600}.drow{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.drow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.drow select,.drow input{height:38px;padding:0 10px;border-radius:7px;border:1px solid var(--btnb);background:var(--btn);color:var(--ink);font:15px "Inter Tight",sans-serif}
+.drow select{min-width:260px}.drow input{width:84px}.drow :disabled{opacity:.5}
+.dnote{font-size:13px}
+.cstatus{padding:10px 12px;border-radius:8px;background:var(--pane);border:1px solid var(--line);font:13px/1.5 "JetBrains Mono",monospace;color:var(--ink);max-width:600px}
+.cstatus .err{color:var(--err)}
+.credit{font-size:12px!important}.credit a{color:var(--acc)}
+@media(max-width:520px){body:not(.app) .calcBody{padding:14px 12px 18px}body:not(.app) .calc{padding:14px}}
+[hidden]{display:none!important}
+.dbox code{font-family:"JetBrains Mono",monospace;background:var(--code);padding:1px 5px;border-radius:4px;font-size:12px}
+.dbox label.chk{align-items:flex-start;line-height:1.4}.dbox label.chk input{margin-top:2px;flex:none}
+
+/* splitter under the two panes: sets the height of both text boxes */
+:root{--paneH:min(66vh,640px)}
+main textarea{height:var(--paneH);min-height:120px;resize:none}
+.split{display:flex;align-items:center;justify-content:center;height:14px;margin:-8px max(3vw,14px) 6px;cursor:row-resize;touch-action:none;border-radius:6px;outline:none}
+.split span{width:64px;height:5px;border-radius:3px;background:var(--line);transition:background .15s,width .15s}
+.split:hover span,.split.drag span,.split:focus-visible span{background:var(--acc);width:96px}
+.split:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+body.resizing,body.resizing *{cursor:row-resize!important;user-select:none}
+@media(max-width:820px){main textarea{height:var(--paneH)}:root{--paneH:46vh}}
+/* calculator toggle */
+.calcbar{margin:14px max(3vw,14px) 0}
+#calcToggle{gap:8px}#calcToggle svg{color:var(--acc)}
+#calcToggle[aria-expanded=true]{background:var(--tagon);border-color:var(--acc)}
+
+/* ---- calculator skins ----
+   Classic: the flat look above. Photo Realistic: a moulded dark case, a glossy black bezel round a grey-white LCD,
+   raised keys with light from above, yellow shift key and labels, ALPHA letters beside the keys. All drawn in CSS. */
+.ck .cl,.ck .cb{display:none}
+.screen{position:relative}
+.calcBody.skin-photo{width:510px;padding:26px 40px 30px 28px;border-radius:34px 34px 46px 46px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg,rgba(255,255,255,.05),transparent 7%,transparent 93%,rgba(0,0,0,.35)),
+    linear-gradient(180deg,#3b3d40 0%,#2b2d30 30%,#232528 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.55),0 6px 14px rgba(0,0,0,.4),inset 0 2px 1px rgba(255,255,255,.14),inset 0 -3px 2px rgba(0,0,0,.6),inset 3px 0 2px rgba(255,255,255,.04),inset -3px 0 3px rgba(0,0,0,.45)}
+/* the display: a glossy black bezel, the status line in the LCD itself */
+.skin-photo .screen{width:max-content;max-width:100%;margin:0 auto;padding:30px 14px 14px;border-radius:14px 14px 10px 10px;
+  background:linear-gradient(160deg,#1b1c1e,#0b0b0c 55%,#141517);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(255,255,255,.05),0 2px 0 rgba(255,255,255,.06),0 -1px 2px rgba(0,0,0,.6)}
+.skin-photo .screen::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 38%)}
+.skin-photo .annun{width:400px;max-width:100%;height:20px;margin:0 auto;padding:2px 6px 0;gap:12px;box-sizing:border-box;
+  background:#d6d9cf;color:#14171a;border-radius:2px 2px 0 0;font:700 12px "JetBrains Mono",monospace}
+.skin-photo .annun span{opacity:.12}.skin-photo .annun span.on{opacity:1;color:#14171a}
+.skin-photo #lcd{border-radius:0 0 2px 2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.skin-photo .lcdwrap{filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
+.skin-photo .lcdwrap::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:0 0 2px 2px;
+  background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,0) 14%),linear-gradient(120deg,rgba(255,255,255,.18),rgba(255,255,255,0) 45%)}
+.skin-photo .lcdcap{margin:14px 0 0;color:#75797d;font-size:10px}
+/* keys */
+.skin-photo .krow{gap:4px 20px;margin-top:4px}.skin-photo .krow.five{gap:4px 26px}
+.skin-photo .ck{position:relative}.skin-photo .cs{overflow:visible}
+.skin-photo .cs{height:17px;font:800 12px "Inter Tight",sans-serif;letter-spacing:.01em;color:#f2c335;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.skin-photo .ck button{height:38px;min-height:38px;border-radius:7px;color:#fbfbf8;font:800 17px "Inter Tight",sans-serif;
+  background:linear-gradient(180deg,#4a4d51 0%,#2c2e31 12%,#1d1f21 60%,#141516 100%);
+  box-shadow:0 0 0 1px #08090a,0 4px 0 #0b0c0d,0 6px 7px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 1px rgba(0,0,0,.5);
+  text-shadow:0 1px 1px rgba(0,0,0,.8)}
+.skin-photo .ck button:hover{background:linear-gradient(180deg,#55585c 0%,#34363a 12%,#232528 60%,#18191b 100%)}
+.skin-photo .ck button.down{transform:translateY(3px);filter:none;box-shadow:0 0 0 1px #08090a,0 1px 0 #0b0c0d,0 2px 3px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 1px rgba(0,0,0,.5)}
+.skin-photo .krow.five .ck button{height:44px;min-height:44px;background:linear-gradient(180deg,#4a4d51 0%,#2c2e31 12%,#1d1f21 60%,#141516 100%)}
+.skin-photo .krow.five .ck.num button{font-size:24px}
+.skin-photo .krow .ck.shift button{background:linear-gradient(180deg,#ffe46b 0%,#f2c335 14%,#e1ae1c 70%,#c99812 100%);
+  box-shadow:0 0 0 1px #5e4706,0 4px 0 #6f540a,0 6px 7px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 1px rgba(0,0,0,.25)}
+.skin-photo .krow .ck.shift button:hover{background:linear-gradient(180deg,#fff08a 0%,#f8cd45 14%,#e8b724 70%,#d09f16 100%)}
+.skin-photo .krow .ck.shift button.down{box-shadow:0 0 0 1px #5e4706,0 1px 0 #6f540a,0 2px 3px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.4)}
+.calcBody.skin-photo.shifted .cs{color:#fff1b0}
+/* softkeys: blank, wide and low */
+.skin-photo .krow.soft{margin:22px 0 10px;gap:0 14px}
+.skin-photo .krow.soft button{height:30px;min-height:30px;border-radius:7px;background:linear-gradient(180deg,#45484c 0%,#2a2c2f 15%,#1c1e20 70%,#131415 100%)}
+/* ALPHA letters to the right of the keys, ON under EXIT */
+.skin-photo .ck .cl{display:block;position:absolute;right:-15px;bottom:9px;font:800 12px "Inter Tight",sans-serif;color:#f2c335;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.skin-photo .krow.five .ck .cl{right:-18px;bottom:12px}
+.skin-photo .ck .cb{display:block;position:absolute;left:0;right:0;bottom:-19px;text-align:center;font:800 11px "Inter Tight",sans-serif;color:#e9e9e4}
+.skin-photo #calcKeys{padding-bottom:16px}
+@media(max-width:560px){body:not(.app) .calcBody.skin-photo{padding:16px 22px 22px 12px;border-radius:26px 26px 34px 34px}body:not(.app) .skin-photo .screen{padding:20px 8px 10px}
+  body:not(.app) .skin-photo .krow{gap:3px 13px}body:not(.app) .skin-photo .krow.five{gap:3px 16px}body:not(.app) .skin-photo .krow.soft{margin:16px 0 8px;gap:0 10px}
+  body:not(.app) .skin-photo .cs{height:14px;font-size:9px;letter-spacing:0}body:not(.app) .skin-photo .ck button{font-size:13px;height:32px;min-height:32px}
+  body:not(.app) .skin-photo .krow.five .ck button{height:38px;min-height:38px}body:not(.app) .skin-photo .krow.five .ck.num button{font-size:19px}
+  body:not(.app) .skin-photo .ck .cl{right:-11px;bottom:8px;font-size:9px}body:not(.app) .skin-photo .krow.five .ck .cl{right:-12px;bottom:11px}
+  body:not(.app) .skin-photo .ck .cb{font-size:9px;bottom:-15px}}
+
+/* Night LED: the Photo Realistic case and layout (the calculator body has both classes), recoloured: a near-black
+   case, a red LED display, keys whose labels glow red and shifted labels glowing amber-red. With shift on, the
+   amber labels brighten and the red ones dim; a held key lights up. */
+.calcBody.skin-led{background:linear-gradient(180deg,#121213 0%,#0b0b0c 40%,#080809 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 1px #1d1d20,inset 0 1px 0 rgba(255,255,255,.06),inset 0 -2px 2px rgba(0,0,0,.7)}
+.skin-led .screen{background:#030303;box-shadow:inset 0 0 0 1px #1c0707,0 1px 0 rgba(255,255,255,.04)}
+.skin-led .screen::after{background:linear-gradient(115deg,rgba(255,255,255,.035) 0%,rgba(255,255,255,0) 40%)}
+.skin-led .annun{background:#060101;color:#ff3b26;text-shadow:0 0 6px rgba(255,40,20,.8)}
+.skin-led .annun span{opacity:.13;text-shadow:none}.skin-led .annun span.on{opacity:1;color:#ff3b26;text-shadow:0 0 6px rgba(255,40,20,.8)}
+.skin-led #lcd{box-shadow:none}.skin-led .lcdwrap{filter:none}
+.skin-led .lcdwrap::after{background:linear-gradient(120deg,rgba(255,255,255,.04),rgba(255,255,255,0) 45%)}
+.skin-led .lcdcap{color:#6b2a22}
+.skin-led .cs,.skin-led .ck .cl{color:#c9572a;text-shadow:0 0 5px rgba(220,80,30,.45);transition:color .12s,text-shadow .12s,opacity .12s}
+.skin-led .ck .cl{opacity:.75}
+.skin-led .ck .cb{color:#ff3b26;text-shadow:0 0 6px rgba(255,40,20,.8)}
+.skin-led .ck button,.skin-led .krow.five .ck button{color:#ff3b26;background:linear-gradient(180deg,#1b1b1d 0%,#121213 30%,#0c0c0d 100%);
+  text-shadow:0 0 7px rgba(255,45,25,.9),0 0 1px rgba(255,80,60,1);
+  box-shadow:0 0 0 1px #2a1212,0 3px 0 #050505,0 5px 6px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transition:color .12s,text-shadow .12s,opacity .12s}
+.skin-led .ck button:hover{background:linear-gradient(180deg,#221b1b 0%,#171313 30%,#0f0c0c 100%)}
+.skin-led .ck button.down,.skin-led .krow.five .ck button.down{color:#ff7a62;background:linear-gradient(180deg,#3a0f09 0%,#260805 40%,#1a0503 100%);
+  text-shadow:0 0 10px rgba(255,60,30,1),0 0 2px #ffb0a0;box-shadow:0 0 0 1px #ff3b26,0 0 14px rgba(255,50,30,.65),inset 0 0 10px rgba(255,50,30,.35)}
+.skin-led .krow .ck.shift button{background:linear-gradient(180deg,#1d140c 0%,#140d07 40%,#0d0804 100%);
+  box-shadow:0 0 0 1px #b8502a,0 0 7px rgba(220,80,30,.35),0 3px 0 #050505,inset 0 0 6px rgba(220,80,30,.18)}
+.skin-led .krow .ck.shift button:hover{background:linear-gradient(180deg,#26190e 0%,#1a1008 40%,#110a05 100%)}
+.skin-led .krow .ck.shift button.down{box-shadow:0 0 0 1px #e0703a,0 0 12px rgba(230,95,35,.6),inset 0 0 8px rgba(230,95,35,.3)}
+.skin-led .krow.soft button{background:linear-gradient(180deg,#19191b,#0c0c0d);box-shadow:0 0 0 1px #3a1010,0 3px 0 #050505,0 5px 6px rgba(0,0,0,.7)}
+.calcBody.skin-led.shifted .cs{color:#ef7a3e;text-shadow:0 0 7px rgba(240,100,40,.7)}
+.calcBody.skin-led.shifted .ck button{opacity:.55}
+.calcBody.skin-led.shifted .krow .ck.shift button{opacity:1;box-shadow:0 0 0 1px #e0703a,0 0 12px rgba(230,95,35,.6),inset 0 0 8px rgba(230,95,35,.3)}
+.calcBody.skin-led.shifted .krow.soft button{opacity:1}
+.skin-led .krow.soft button.down{background:linear-gradient(180deg,#3a0f09 0%,#260805 40%,#1a0503 100%);box-shadow:0 0 0 1px #ff3b26,0 0 14px rgba(255,50,30,.65),inset 0 0 10px rgba(255,50,30,.35)}
+
+/* ---- shared by both pages: the menu strip (stand-alone page only), "in use in another window", landscape ---- */
+.calcBody{position:relative}
+.menuhit{display:none}
+.calcPaused{display:none;position:absolute;inset:0;z-index:5;border-radius:inherit;background:rgba(10,10,12,.82);color:#f2f2f0;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font:500 15px "Inter Tight",sans-serif}
+.calcPaused p{margin:0;max-width:30ch;line-height:1.45}
+.calcBody.paused .calcPaused{display:flex}
+/* landscape (stand-alone page in a wide window): display and softkeys on the left, keyboard on the right */
+.calcBody.land{width:auto;max-width:none;display:grid;grid-template-columns:auto auto;grid-template-rows:1fr auto auto auto 1fr;column-gap:34px;align-items:start}
+.calcBody.land .screen{grid-column:1;grid-row:2;margin:0}
+.calcBody.land .lcdcap{grid-column:1;grid-row:3;margin:2px 0 0}
+.calcBody.land .krow.soft{grid-column:1;grid-row:4;margin:14px 0 0}
+.calcBody.land #calcKeys{grid-column:2;grid-row:1 / span 5;width:470px}
+.calcBody.land.skin-photo{width:auto;padding:26px 40px 26px 28px;border-radius:40px}
+.calcbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.calcbar .detach{gap:8px;text-decoration:none;color:var(--ink)}.calcbar .detach svg{color:var(--acc)}

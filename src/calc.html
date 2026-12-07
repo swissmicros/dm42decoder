@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--{{HEADER_COMMENT}}-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Web42 · Plus42 in the browser</title>
+<meta name="description" content="Web42: Plus42 by Thomas Okken, running in the browser with a DM42-size display. Installable, works offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141416">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Web42">
+<style>
+/*{{FONTS}}*/
+/*{{STYLE}}*/
+/*{{APPSTYLE}}*/
+</style>
+</head>
+<body class="app" data-calc-where="app">
+<main id="stage"><div id="fit">
+<!--{{CALCBODY}}-->
+</div></main>
+<div id="calcStatus" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="menu" aria-labelledby="menuTitle">
+  <div class="mh"><h2 id="menuTitle">Web42</h2><span class="ver">v{{VERSION}}</span><button type="button" class="x" id="menuClose" aria-label="Close menu">×</button></div>
+  <section>
+    <h3>Skin: <span id="skinName" class="cur"></span></h3>
+    <div class="skins" role="radiogroup" aria-label="Skin">
+      <button type="button" role="radio" data-skin="photo"><img alt="" src="{{THUMB_PHOTO}}"><span>Photo Realistic</span></button>
+      <button type="button" role="radio" data-skin="led"><img alt="" src="{{THUMB_LED}}"><span>Night LED</span></button>
+      <button type="button" role="radio" data-skin="classic"><img alt="" src="{{THUMB_CLASSIC}}"><span>Classic</span></button>
+    </div>
+    <h3 style="margin-top:16px">Layout: <span id="layoutName" class="cur"></span></h3>
+    <div class="seg" role="radiogroup" aria-label="Layout">
+      <button type="button" role="radio" data-layout="portrait">Portrait</button>
+      <button type="button" role="radio" data-layout="landscape">Landscape</button>
+      <button type="button" role="radio" data-layout="auto">Auto</button>
+    </div>
+    <p id="layoutNote"></p>
+    <h3 style="margin-top:16px">Size: <span id="fitName" class="cur"></span></h3>
+    <div class="seg" role="radiogroup" aria-label="Size">
+      <button type="button" role="radio" data-fit="fill">Fill screen</button>
+      <button type="button" role="radio" data-fit="keep">Keep proportions</button>
+    </div>
+    <p id="fitNote"></p>
+  </section>
+  <section>
+    <h3>Load a program</h3>
+    <div class="row">
+      <label class="btn" for="fileTxt">Load .txt listing</label><input type="file" id="fileTxt" accept=".txt,.42s,text/plain" hidden>
+      <label class="btn" for="fileRaw">Load .raw file</label><input type="file" id="fileRaw" accept=".raw,application/octet-stream" hidden>
+    </div>
+    <p>A .txt listing is encoded first, as in the <a href="./">encoder/decoder</a>. Then press XEQ and pick the program.</p>
+  </section>
+  <section>
+    <h3>Display</h3>
+    <label class="chk"><input type="checkbox" id="p42" data-where="(above)"> Plus42 mode: plain Plus42, any display size</label>
+    <div class="drow" id="dsSizeRow" hidden>
+      <label>Size<select id="dsSize"></select></label>
+      <span id="dsCustom" class="drow" style="margin:0" hidden><label>Rows<input type="number" id="dsRows" min="2" max="60"></label><label>Columns<input type="number" id="dsCols" min="22" max="133"></label></span>
+    </div>
+    <p id="dsNote"></p>
+      <div class="row" style="margin-top:8px"><button type="button" id="calcNormal" title="Store 0 in GrMod: back from DM42 graphics mode to the normal display">Normal display (GrMod 0)</button></div>
+  </section>
+  <section>
+    <h3>Calculator</h3>
+    <div class="row">
+      <button type="button" id="calcCopy">Copy X</button>
+      <button type="button" id="calcShot" title="Copy a picture of the display (with the status line) to the clipboard">Copy display image</button>
+      <button type="button" id="calcPaste">Paste</button>
+      <button type="button" id="calcReset">Reset calculator</button>
+    </div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="pcKeys" checked> Use the PC keyboard</label>
+  </section>
+  <section id="installSec">
+    <h3>Install as an app</h3>
+    <div class="row"><button type="button" class="pri" id="installBtn" hidden>Install app</button></div>
+    <p id="installHint"></p>
+  </section>
+  <section>
+    <h3>About</h3>
+    <p><b>Web42</b> is <a href="https://thomasokken.com/plus42/" target="_blank" rel="noopener">Plus42</a> © 2004–2026 Thomas Okken, GNU GPL v2, compiled for the browser unchanged, here with a DM42-size display (DM42 mode: <code>GrMod</code> graphics).
+      Part of <a href="./">DM42EncoderDecoder</a> by Rudi Bjørn Rasmussen (<a href="https://github.com/rudibr/DM42EncoderDecoder" target="_blank" rel="noopener">source</a>). Memory and programs are kept in this browser and shared with the encoder/decoder page.</p>
+    <p class="diag" id="diag"></p>
+    <div class="row" style="margin-top:10px"><a class="btn" href="https://github.com/rudibr/DM42EncoderDecoder/blob/main/docs/calculator.md" target="_blank" rel="noopener">User guide</a><a class="btn" href="./">Open the encoder/decoder</a></div>
+  </section>
+</dialog>
+<script>
+/*{{CODEC}}*/
+</script>
+<script>
+/*{{PLUS42}}*/
+</script>
+<script>
+/*{{CALC}}*/
+</script>
+<script>
+/*{{APP}}*/
+</script>
+</body>
+</html>
