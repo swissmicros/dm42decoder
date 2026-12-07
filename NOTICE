@@ -29,3 +29,14 @@ Fonts (src/fonts, embedded in DM42EncoderDecoder.html)
   Inter Tight: Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)
   JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
   Both licensed under the SIL Open Font License, Version 1.1 (src/fonts/OFL-*.txt).
+
+DM42n simulator embed (dm42-embed/)
+  The DM42n calculator used in DM42 mode: SwissMicros' DM42n simulator (DM42PGM
+  firmware and Free42 compiled to WebAssembly), Copyright (C) 2026 SwissMicros
+  GmbH. The folder as a whole is distributed under the GNU General Public
+  License, version 2 (dm42-embed/COPYING.txt), because it contains Free42
+  (GPL-2.0-only); SwissMicros' own code in it is GPL-2.0-or-later. Notices of
+  the parts under other licences are in dm42-embed/LICENSES/. The address of
+  the complete source of the build is in dm42-embed/README.txt. The face image
+  dm42-embed/assets/dm42n.png is (C) SwissMicros GmbH, not under the GPL, and
+  may be used, copied and redistributed freely (dm42-embed/assets/ATTRIBUTION.md).

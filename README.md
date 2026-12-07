@@ -24,7 +24,7 @@ and has a built-in **Plus42 calculator** to run them right away.
 - **Splitter:** drag the bar under the two boxes to make them taller or shorter (or focus it and use the arrow keys).
   The height is remembered; double-click the bar to reset it.
 - **Plus42 mode:** for Plus42 programs (see below). Off by default.
-- **Show Plus42 Calculator:** a calculator below the boxes (see below). Hidden until you open it.
+- **Show DM42n Calculator / Show Plus42 Calculator:** a calculator below the boxes (see below): the DM42n in DM42 mode, Plus42 in Plus42 mode. Hidden until you open it.
 - **☀ Light / ☾ Dark** switches the colour theme; **ⓘ About & Credits** has a short guide, credits and the licence.
 
 ### Listing syntax
@@ -57,6 +57,17 @@ Tick **Plus42 mode** for Plus42 listings. It changes three things:
 
 Plus42 mode is off by default and not remembered between visits. Decoding a `.raw` with Plus42 equations,
 units or the Plus42 `↑` turns it on for that session.
+
+## The DM42n calculator (DM42 mode)
+
+In DM42 mode (Plus42 mode off) the calculator is the **DM42n**: the real DM42n firmware (DM42PGM with Free42) from
+SwissMicros' [DM42n simulator](https://tech.swissmicros.com/dm42/), running in the page (the folder `dm42-embed/`,
+about 4 MB, downloaded the first time the calculator is shown). **Load program into calculator** imports the
+encoded program into it; then press **XEQ** and pick it from the menu. If the calculator is busy (a number being
+typed, a menu or a running program), press **EXIT** on it and load again. **Reset calculator** clears its memory and
+**Copy X** copies X. Its programs and settings are kept in this browser. **Open Web42** moves it to its own window,
+and Web42 runs it as an app, offline too (see below). Plus42 mode uses Plus42, as described next. Where
+`dm42-embed/` is not next to the page, the page uses Plus42 in both modes.
 
 ## The Plus42 calculator
 
@@ -118,6 +129,7 @@ The page is built from the files in `src/`:
 | `src/plus42.js`, `src/calc.js` | the calculator: the JavaScript side of the Plus42 shell, and the calculator (shared by both pages) |
 | `src/calc.html`, `src/app.js`, `src/app.css`, `src/sw.js`, `manifest.webmanifest`, `icons/` | Web42, the stand-alone calculator `calc.html`, and what makes it an installable app that works offline (`build.js` writes `calc.html` and `sw.js`) |
 | `src/calcbody.html`, `src/thumbs/`, `tools/` | the calculator's markup shared by both pages; skin previews and app icons, and the scripts that draw them |
+| `dm42-embed/` | the DM42n simulator's embed (`mountDM42`), copied from its `dist/embed/` with `tools/update-dm42-embed.sh <dm42 repository>`; GPL-2.0, its source address in `dm42-embed/README.txt` |
 | `plus42.wasm` | Plus42 compiled to WebAssembly; built with `calc/build.sh` (see [`calc/README.md`](calc/README.md)) |
 | `docs/how-it-works.html` | the illustrated explainer of how the calculator is built and runs (published on the website as `how-it-works.html`) |
 | `src/style.css`, `src/index.html` | styles and page template |
@@ -127,6 +139,7 @@ The page is built from the files in `src/`:
 node build.js           # build DM42EncoderDecoder.html from src/ (commit the result)
 node tests/run.js       # unit tests (offline)
 node tests/online.js    # byte-for-byte test against Thomas Okken's program library (downloads ~200 files)
+node tests/browser.js   # the calculators in Chromium: DM42n, Plus42 fallback, detach, Web42 offline (needs Playwright)
 ```
 
 No dependencies are needed apart from Node.js 18 or newer.
@@ -157,7 +170,7 @@ Pushing a tag such as `v0.2.0` does the same; a release created on GitHub's webs
 - **Joseph K. Horn**, for the [HP-42S hex table](https://www.finseth.com/hpdata/hp42s.php) used to check byte codes.
 - **Eddie Shore** ([blog](https://edspi31415.blogspot.com/)) and [HP Museum forum](https://www.hpmuseum.org/forum/) contributors, whose published programs were used to check early versions.
 - The authors of the programs in Thomas Okken's library, which the online test checks against.
-- **SwissMicros** for the DM42, and **Hewlett-Packard** for the HP-42S, whose manual contains the DPLOT program.
+- **SwissMicros** for the DM42 and the DM42n simulator (`dm42-embed/`: DM42PGM firmware with Free42, © SwissMicros GmbH, GPL-2.0), and **Hewlett-Packard** for the HP-42S, whose manual contains the DPLOT program.
 - Fonts: Inter Tight and JetBrains Mono (SIL Open Font License 1.1), embedded in the page.
 
 Created by **Rudi Bjørn Rasmussen** ([rudibr](https://github.com/rudibr)), written with the help of Claude (Anthropic).
@@ -167,4 +180,5 @@ Created by **Rudi Bjørn Rasmussen** ([rudibr](https://github.com/rudibr)), writ
 Copyright © 2026 Rudi Bjørn Rasmussen.
 This program is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License, version 2 ([LICENSE](LICENSE)). It comes with no warranty.
-Parts are adapted from Free42, and the calculator is Plus42, both © 2004–2026 Thomas Okken, also GPLv2. See [NOTICE](NOTICE) for details, including the font licences.
+Parts are adapted from Free42, and the calculator is Plus42, both © 2004–2026 Thomas Okken, also GPLv2.
+The DM42n calculator in `dm42-embed/` is © SwissMicros GmbH (with Free42 inside), GPL-2.0; its licences are in that folder. See [NOTICE](NOTICE) for details, including the font licences.

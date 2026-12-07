@@ -3,6 +3,17 @@
 All notable changes to DM42EncoderDecoder. Version numbers follow [semantic versioning](https://semver.org/):
 a new patch number for fixes, a new minor number for new features, a new major number for changes that can break existing listings or files.
 
+## [Unreleased]
+
+### Added
+- **DM42 mode runs the DM42n.** With the DM42n simulator's embed (`dm42-embed/`) next to the page, the calculator in
+  DM42 mode is the real DM42n firmware (DM42PGM with Free42) instead of Plus42: **Load program into calculator**
+  imports into it, **Reset calculator** and **Copy X** act on it. Plus42 mode keeps Plus42. Without `dm42-embed/`
+  the page works as before.
+- **Open Web42** in DM42 mode moves the DM42n to its own window (programs loaded on the page go there), and Web42
+  runs the DM42n in DM42 mode, offline too. A window hands the calculator over only after saving its state.
+- `tests/browser.js`: the calculators checked in Chromium (needs Playwright).
+
 ## [4.8.1] - 2026-12-06
 
 ### Changed
