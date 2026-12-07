@@ -12,6 +12,8 @@ December 2026. In DM42 mode the calculator is the DM42n (see below).
   put them in the same folder and open the HTML file in any browser. The encoder/decoder needs nothing else;
   `plus42.wasm` is only needed for the calculator. Some browsers do not let a page opened from disk load files,
   so for the calculator offline, open the folder through a local web server (for example `python3 -m http.server`).
+  For the DM42n in DM42 mode, also unzip `dm42-embed.zip` from the release into that folder (it makes the
+  `dm42-embed` folder, with its licences); it needs the local web server. Without it, DM42 mode uses Plus42.
 
 ![Typing and encoding a program, saving a .raw, resizing the boxes with the splitter, and running the program on the built-in Plus42 calculator (v4.0.0, whole window)](docs/demo.gif)
 

@@ -1,4 +1,4 @@
-# Publishes a GitHub Release with DM42EncoderDecoder.html, calc.html and plus42.wasm attached and the version's CHANGELOG section as notes.
+# Publishes a GitHub Release with DM42EncoderDecoder.html, calc.html, plus42.wasm and dm42-embed.zip attached and the version's CHANGELOG section as notes.
 #
 # Two ways to start it:
 #   - Actions tab → "Release" → "Run workflow" (on main): releases the version in package.json and creates its tag.
@@ -38,16 +38,20 @@ jobs:
       - run: node tests/run.js
       - name: Release notes from CHANGELOG.md
         run: awk -v v="${{ steps.v.outputs.version }}" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} /^\[[0-9]/ {f=0} f' CHANGELOG.md > notes.md
-      - name: Create the release, or attach the file to an existing one
+      # the DM42n for DM42 mode: unzipped next to the HTML it makes the dm42-embed folder (with its licences)
+      - name: Zip the DM42n
+        run: zip -qr dm42-embed.zip dm42-embed
+      - name: Create the release, or attach the files to an existing one
         run: |
           tag="${{ steps.v.outputs.tag }}"
+          files="DM42EncoderDecoder.html calc.html plus42.wasm dm42-embed.zip"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag exists: attaching DM42EncoderDecoder.html, calc.html and plus42.wasm"
-            gh release upload "$tag" DM42EncoderDecoder.html calc.html plus42.wasm --clobber
+            echo "Release $tag exists: attaching $files"
+            gh release upload "$tag" $files --clobber
           else
             # --target creates the tag on this commit when it does not exist yet (Run workflow);
             # when the tag was pushed it already exists and points here.
-            gh release create "$tag" DM42EncoderDecoder.html calc.html plus42.wasm --target "$GITHUB_SHA" \
+            gh release create "$tag" $files --target "$GITHUB_SHA" \
               --title "DM42EncoderDecoder $tag" --notes-file notes.md
           fi
           echo "### Released $tag" >> "$GITHUB_STEP_SUMMARY"
