@@ -76,6 +76,7 @@ textarea.drag{outline:2px dashed var(--acc);outline-offset:-6px}
 .ck button:hover{background:#474d55}.ck button.down{transform:translateY(1px);box-shadow:none;filter:brightness(1.25)}
 .krow .ck.shift button{background:#f0922b}.krow .ck.shift button:hover{background:#ffa443}
 .calcBody.shifted .cs{color:#ffd29a}
+.dm42n{flex:0 0 auto;width:400px;max-width:100%}
 .calcSide{flex:1 1 360px;display:flex;flex-direction:column;gap:14px}
 .calcSide h2{margin:0;font-size:24px;line-height:1.15}.calcSide p{margin:0;color:var(--dim);max-width:62ch}
 .badge{align-self:flex-start;padding:2px 10px;border-radius:999px;background:var(--tagon);color:var(--acc);font-size:12px;font-weight:600}

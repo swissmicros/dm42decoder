@@ -90,17 +90,18 @@
 <div class="calcbar"><button type="button" id="calcToggle" aria-expanded="false" aria-controls="calcSec"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="4" rx="0.8"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg><span>Show Plus42 Calculator</span></button><a href="calc.html" id="calcDetach" class="btn detach" title="Open Web42, the calculator in its own window (link: calc.html). It can be installed as an app from there."><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg><span>Open Web42 (own window / app)</span></a></div>
 <section class="calc" id="calcSec" aria-labelledby="calcTitle" hidden>
 <!--{{CALCBODY}}-->
+  <div class="dm42n" id="dm42n" hidden></div>
   <div class="calcSide">
     <span class="badge">New in 4.0</span>
     <h2 id="calcTitle">Run it on a calculator</h2>
-    <p>The encoded program goes straight into a real Plus42, running in this page with the DM42's 400 × 240 screen and its six softkeys. No file to save and import: press <b>Load program into calculator</b>, then XEQ. Or open it in its <a href="calc.html">own window</a>, which can be installed as an app.</p>
+    <p id="calcIntro">The encoded program goes straight into a real Plus42, running in this page with the DM42's 400 × 240 screen and its six softkeys. No file to save and import: press <b>Load program into calculator</b>, then XEQ. Or open it in its <a href="calc.html">own window</a>, which can be installed as an app.</p>
     <div class="cbtns">
       <button type="button" class="pri" id="calcLoad">Load program into calculator</button>
       <button type="button" id="calcReset">Reset calculator</button>
       <button type="button" id="calcCopy">Copy X</button>
       <button type="button" id="calcShot" title="Copy a picture of the display (with the status line) to the clipboard">Copy display image</button>
     </div>
-    <div class="dbox">
+    <div class="dbox" id="calcDisplay">
       <div class="dh">Display</div>
       <div class="drow">
         <label>Size<select id="dsSize"></select></label>
@@ -113,7 +114,7 @@
       <label class="chk"><input type="checkbox" id="pcKeys" checked> Use PC keyboard (click the calculator first)</label>
     </div>
     <div id="calcStatus" class="cstatus" role="status" aria-live="polite">The calculator (about 3 MB) is downloaded the first time you start it. Memory and programs are kept in this browser.</div>
-    <p class="credit">Calculator: <a href="https://thomasokken.com/plus42/">Plus42</a> © 2004–2026 Thomas Okken, GNU GPL v2, compiled for the browser unchanged. Keys on the PC keyboard follow Plus42's default key map.</p>
+    <p class="credit" id="calcCredit">Calculator: <a href="https://thomasokken.com/plus42/">Plus42</a> © 2004–2026 Thomas Okken, GNU GPL v2, compiled for the browser unchanged. Keys on the PC keyboard follow Plus42's default key map.</p>
   </div>
 </section>
 <section class="ref">

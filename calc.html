@@ -213,6 +213,7 @@ textarea.drag{outline:2px dashed var(--acc);outline-offset:-6px}
 .ck button:hover{background:#474d55}.ck button.down{transform:translateY(1px);box-shadow:none;filter:brightness(1.25)}
 .krow .ck.shift button{background:#f0922b}.krow .ck.shift button:hover{background:#ffa443}
 .calcBody.shifted .cs{color:#ffd29a}
+.dm42n{flex:0 0 auto;width:400px;max-width:100%}
 .calcSide{flex:1 1 360px;display:flex;flex-direction:column;gap:14px}
 .calcSide h2{margin:0;font-size:24px;line-height:1.15}.calcSide p{margin:0;color:var(--dim);max-width:62ch}
 .badge{align-self:flex-start;padding:2px 10px;border-radius:999px;background:var(--tagon);color:var(--acc);font-size:12px;font-weight:600}
@@ -1583,6 +1584,8 @@ UVAL 00 a6 f3 N|XAXIS 57 f2 62 NM|XMAX 00 a7 1f N|XMIN 00 a7 1e N|YAXIS 70 f2 63
 
   // take: true = take the calculator from another window; false = only start if no other window runs it
   function start(take = false) {
+    // without dm42-embed/ Plus42 starts instead; after a failed DM42n start the error stays shown until Start or Load
+    if (dm42nWanted()) return dm42n().then(d => { if (!d && !dmError) return start(take); });
     if (calc) return Promise.resolve();
     if (paused && !take) return Promise.resolve();
     if (!starting) starting = (async () => {
@@ -1627,8 +1630,61 @@ UVAL 00 a6 f3 N|XAXIS 57 f2 62 NM|XMAX 00 a7 1f N|XMIN 00 a7 1e N|YAXIS 70 f2 63
   $('calcBody').insertAdjacentHTML('beforeend', '<div class="calcPaused" id="calcPaused"><p></p><button type="button" class="pri" id="calcTake">Use it here</button></div>');
   on('calcTake', 'click', () => { openedWindow = null; resume(); });
 
+  // ---- the DM42n: in DM42 mode the encoder/decoder page runs the real DM42n firmware (DM42PGM with Free42),
+  // the DM42n simulator's embed in dm42-embed/ next to the page. Without that folder the page uses Plus42 as before.
+  // Copyright (C) 2026 SwissMicros GmbH. SPDX-License-Identifier: GPL-2.0-only
+  let dm = null, dmStarting = null, dmError = false, dmFailed = WHERE !== 'page' || !$('dm42n');
+  // the module only (17 KB): dm42.wasm is downloaded when the DM42n is first shown or used
+  const dmModule = dmFailed ? null : import(new URL('dm42-embed/dm42-embed.js', location.href).href)
+    .catch(() => { dmFailed = true; showCalc(); return null; });
+  const dm42nWanted = () => !dmFailed && !plus42();
+  const calcName = () => dm42nWanted() ? 'DM42n' : 'Plus42';
+  function dm42n() {
+    if (dm) return Promise.resolve(dm);
+    if (!dmStarting) dmStarting = (async () => {
+      const mod = await dmModule; if (!mod) return null;
+      let h = null;
+      try {
+        h = await mod.mountDM42($('dm42n'), { onProgress: (got, total) =>
+          say(`Loading the DM42n… ${(got / 1048576).toFixed(1)}${total && got <= total ? ' of ' + (total / 1048576).toFixed(1) : ''} MB`) });
+        await h.ready;
+        dm = window.DM42n = h; // for testing from the console
+        say('DM42n ready. Press <b>Load program into calculator</b>, then XEQ and pick the program from the menu.');
+        return dm;
+      } catch (e) {
+        if (h) h.destroy();
+        dmFailed = dmError = true; showCalc();
+        say(`<span class="err">DM42n: ${esc(e.message || e)}. Plus42 is used instead.</span>`);
+        return null;
+      }
+    })();
+    return dmStarting;
+  }
+  // one calculator at a time: the DM42n in DM42 mode, Plus42 in Plus42 mode (and when the DM42n is missing)
+  const intro = $('calcIntro') && $('calcIntro').innerHTML, credit = $('calcCredit') && $('calcCredit').innerHTML;
+  function showCalc() {
+    if (WHERE !== 'page') return;
+    const d = dm42nWanted();
+    if ($('dm42n')) $('dm42n').hidden = !d;
+    $('calcBody').hidden = d;
+    for (const id of ['calcShot', 'calcDisplay', 'calcDetach']) if ($(id)) $(id).hidden = d;
+    if ($('pcKeys')) $('pcKeys').closest('label').hidden = d;
+    if ($('calcToggle')) $('calcToggle').querySelector('span').textContent = `${$('calcSec').hidden ? 'Show' : 'Hide'} ${calcName()} Calculator`;
+    if ($('calcIntro')) $('calcIntro').innerHTML = d ? 'The encoded program goes straight into the DM42n: the real DM42n firmware (DM42PGM with Free42), running in this page. No file to save and import: press <b>Load program into calculator</b>, then XEQ. Plus42 mode uses Plus42 instead.' : intro;
+    if ($('calcCredit')) $('calcCredit').innerHTML = d ? 'Calculator: the <a href="https://tech.swissmicros.com/dm42/">DM42n simulator</a> (DM42PGM firmware with Free42) © SwissMicros GmbH, GNU GPL v2 (<a href="dm42-embed/README.txt">source and licence</a>). Free42 © 2004–2026 Thomas Okken.' : credit;
+  }
+  on('p42', 'change', () => { showCalc(); if ($('calcSec') && !$('calcSec').hidden) start(); });
+  async function loadDM42n(bytes, names) {
+    const d = await dm42n(); if (!d) return null; // the DM42n could not start: Plus42 takes the program
+    const r = await d.importRaw(bytes);
+    if (r.ok) say(`Loaded ${esc(r.labels.map(l => `"${l}"`).join(', ') || names.join(', ') || 'the program')} (${bytes.length} bytes) into the DM42n. Press XEQ and pick it from the menu.`);
+    else say(`<span class="err">${r.error === 'calculator busy' ? 'The calculator is busy: press EXIT on it, then try again.' : 'The DM42n did not take the program: ' + esc(r.error) + '.'}</span>`);
+    return r.ok;
+  }
+
   // program bytes into the calculator; when another window runs it, they are sent there
   async function loadProgram(bytes, names, remote = false) {
+    if (dm42nWanted()) { const ok = await loadDM42n(bytes, names); if (ok !== null) return ok; }
     if (paused) {
       const r = await ask('import', { bytes: Array.from(bytes), names }, 600);
       if (r.some(x => x.active)) { say(`Sent ${esc(names.join(', '))} to the calculator in its own window.`); if (openedWindow && !openedWindow.closed) openedWindow.focus(); return true; }
@@ -1649,15 +1705,17 @@ UVAL 00 a6 f3 N|XAXIS 57 f2 62 NM|XMAX 00 a7 1f N|XMIN 00 a7 1e N|YAXIS 70 f2 63
     if (await loadProgram(e.bytes, progNames(e.progs)) && !paused) $('calcBody').focus({ preventScroll: true });
   });
   on('calcReset', 'click', async () => {
-    await start(); if (!calc) return;
+    await start(); const d = dm42nWanted() && dm; if (!calc && !d) return;
     if (!$('calcReset').dataset.armed) { $('calcReset').dataset.armed = 1; $('calcReset').textContent = 'Click again to clear memory'; setTimeout(() => { delete $('calcReset').dataset.armed; $('calcReset').textContent = 'Reset calculator'; }, 3000); return; }
     delete $('calcReset').dataset.armed; $('calcReset').textContent = 'Reset calculator';
+    if (d) { try { await d.reset(); say('Calculator reset: memory cleared.'); } catch (e) { say(`<span class="err">${esc(e.message || e)}</span>`); } return; }
     const s = wantedSize(); calc.reset(s.rows, s.cols); applyMode();
     say('Calculator reset: memory cleared.');
   });
   on('calcCopy', 'click', async () => {
-    if (!calc) return;
-    const x = calc.copy();
+    let x;
+    if (dm42nWanted()) { if (!dm) return; try { x = (await dm.stack())[0].text; } catch (e) { say(`<span class="err">${esc(e.message || e)}</span>`); return; } }
+    else { if (!calc) return; x = calc.copy(); }
     if (x === null) { say('A program is running or waiting for a key; copy X when it has finished.'); return; }
     try { await navigator.clipboard.writeText(x); say('Copied X (or the ALPHA register) to the clipboard.'); } catch { say(esc(x)); }
   });
@@ -1681,7 +1739,7 @@ UVAL 00 a6 f3 N|XAXIS 57 f2 62 NM|XMAX 00 a7 1f N|XMIN 00 a7 1e N|YAXIS 70 f2 63
     try { const t = await navigator.clipboard.readText(); calc.paste(t); say('Pasted into X.'); }
     catch { say('The browser did not allow reading the clipboard.'); }
   });
-  syncSizeUi(); paint();
+  syncSizeUi(); paint(); showCalc();
   // ---- open the stand-alone calculator in its own window; it takes the calculator over when it starts ----
   on('calcDetach', 'click', ev => {
     ev.preventDefault();
@@ -1697,7 +1755,7 @@ UVAL 00 a6 f3 N|XAXIS 57 f2 62 NM|XMAX 00 a7 1f N|XMIN 00 a7 1e N|YAXIS 70 f2 63
     const show = $('calcSec').hidden;
     $('calcSec').hidden = !show;
     $('calcToggle').setAttribute('aria-expanded', show);
-    $('calcToggle').querySelector('span').textContent = show ? 'Hide Plus42 Calculator' : 'Show Plus42 Calculator';
+    $('calcToggle').querySelector('span').textContent = `${show ? 'Hide' : 'Show'} ${calcName()} Calculator`;
     if (show) { start(); $('calcSec').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }); }
   });
 })();
