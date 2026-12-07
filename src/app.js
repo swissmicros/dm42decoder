@@ -116,10 +116,10 @@
     try {
       if (kind === 'raw') {
         const bytes = new Uint8Array(await f.arrayBuffer()), d = DM42.decode(bytes);
-        await C.loadProgram(bytes, C.progNames(Array.isArray(d) ? d : d.progs || []));
+        await C.loadProgram(bytes, C.progNames(Array.isArray(d) ? d : d.progs || []), false, !!d.plus42 || C.plus42());
       } else {
         const text = await f.text();
-        let e = DM42.encode(text, { plus42: C.plus42() });
+        const e1 = DM42.encode(text, { plus42: C.plus42() }); let e = e1;
         if ((e.errors.length || !e.progs.length) && !C.plus42()) { const e2 = DM42.encode(text, { plus42: true }); if (!e2.errors.length && e2.progs.length) e = e2; }
         if (!e.progs.length) { C.say('<span class="err">No program found in ' + C.esc(f.name) + '.</span>'); return; }
         if (e.errors.length) {
@@ -127,7 +127,7 @@
           C.say(`<span class="err">${e.errors.length} line${e.errors.length > 1 ? 's' : ''} in ${C.esc(f.name)} could not be encoded` + (l && l.line ? ` (first: line ${l.line}${l.msg ? ', ' + C.esc(l.msg) : ''})` : '') + '. Open it in the encoder/decoder to fix it.</span>');
           return;
         }
-        await C.loadProgram(e.bytes, C.progNames(e.progs));
+        await C.loadProgram(e.bytes, C.progNames(e.progs), false, e !== e1 || C.plus42());
       }
     } catch (err) { C.say('<span class="err">Could not read ' + C.esc(f.name) + ': ' + C.esc(err.message || err) + '</span>'); }
   }

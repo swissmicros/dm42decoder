@@ -41,7 +41,7 @@ const waitDM42n = page => page.waitForFunction(() => window.DM42n, null, { timeo
 const programs = page => page.evaluate(() => window.DM42n.programs());
 const hasSQ = list => list.some(p => p.includes('SQ'));
 async function showCalc(page) { await page.click('#calcToggle'); }
-async function step(name, fn) { try { await fn(); } catch (e) { check(false, `${name}: ${e.message.split('\n')[0]}`); } }
+async function step(name, fn) { if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return; try { await fn(); } catch (e) { check(false, `${name}: ${e.message.split('\n')[0]}`); } }
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -141,6 +141,68 @@ async function step(name, fn) { try { await fn(); } catch (e) { check(false, `${
       await page.reload(); await waitDM42n(page);
       check(true, 'web42 offline: the DM42n starts from the service worker\'s cache');
       if (process.env.SHOT) await page.screenshot({ path: path.join(__dirname, '.cache', 'web42-dm42n.png') });
+      await ctx.close();
+    });
+    await step('auto-plus42', async () => {
+      const { ctx, page } = await open(browser, base);
+      await showCalc(page); await waitDM42n(page);
+      const bytes = await page.evaluate(() => Array.from(DM42.encode('LBL "EQ"\n\'A*B\'\nEND', { plus42: true }).bytes));
+      await page.setInputFiles('#file', { name: 'eq.raw', mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
+      await page.waitForFunction(() => document.getElementById('p42').checked, null, { timeout: T });
+      await page.click('#calcLoad'); await waitStatus(page, /Loaded "EQ"/);
+      check(await visible(page, '#calcBody') && !(await visible(page, '#dm42nWrap')) && /Plus42/.test(await page.locator('#calcToggle').innerText()),
+        'auto-plus42: a decoded Plus42 file switches the panel to Plus42, and Load goes to the Plus42 on screen');
+      await ctx.close();
+    });
+
+    await step('claim-during-mount', async () => {
+      const ctx = await browser.newContext({ serviceWorkers: 'block' });
+      await ctx.route('**/dm42-embed/dm42.wasm', async r => { await new Promise(res => setTimeout(res, 3000)); await r.continue(); });
+      const page = await ctx.newPage(); await page.goto(base + '/DM42EncoderDecoder.html'); await page.fill('#src', LISTING);
+      await showCalc(page);
+      const [win] = await Promise.all([page.waitForEvent('popup'), page.click('#calcDetach')]);
+      await page.click('#calcLoad'); await waitStatus(page, /own window/);
+      await win.waitForFunction(async () => window.DM42n && (await window.DM42n.programs()).some(p => p.includes('SQ')), null, { timeout: T });
+      await page.waitForTimeout(4000);
+      check(!(await page.evaluate(() => !!window.DM42n)) && await page.evaluate(() => document.getElementById('dm42nWrap').classList.contains('paused')),
+        'claim-during-mount: Web42 opened while the page is still starting its DM42n ends with one DM42n (in Web42), and Load reaches it');
+      await ctx.close();
+    });
+
+    await step('load-after-close', async () => {
+      const { ctx, page } = await open(browser, base);
+      await showCalc(page); await waitDM42n(page);
+      const tab = await ctx.newPage(); await tab.goto(base + '/calc.html?mode=dm42');
+      await tab.waitForFunction(() => window.DM42n, null, { timeout: T });
+      await page.waitForFunction(() => !window.DM42n, null, { timeout: T });
+      await tab.close({ runBeforeUnload: true });
+      await page.waitForFunction(() => /window was closed/.test(document.getElementById('calcPaused').innerText), null, { timeout: T });
+      await page.click('#calcLoad'); await waitStatus(page, /Loaded "SQ"/);
+      check(hasSQ(await programs(page)), 'load-after-close: Load after the other window closed takes the DM42n back and imports the program');
+      await ctx.close();
+    });
+
+    await step('web42-plus42-file', async () => {
+      const ctx = await browser.newContext({ serviceWorkers: 'block' });
+      const page = await ctx.newPage(); await page.goto(base + '/calc.html'); await waitDM42n(page);
+      await page.setInputFiles('#fileTxt', { name: 'eq.txt', mimeType: 'text/plain', buffer: Buffer.from('LBL "EQ"\n12_km\nEND\n') });
+      await waitStatus(page, /Loaded "EQ"/);
+      check(await page.evaluate(() => document.getElementById('p42').checked) && await visible(page, '#calcBody') && !(await visible(page, '#dm42nWrap')),
+        'web42-plus42-file: a Plus42 listing in Web42\'s DM42 mode switches it to Plus42 instead of loading it into the DM42n');
+      await ctx.close();
+    });
+
+    await step('broken-state', async () => {
+      const ctx = await browser.newContext({ serviceWorkers: 'block' });
+      let first = true; // the calculator fails to start once, as with a saved state that stops it
+      await ctx.route('**/dm42-embed/dm42.mjs', r => { if (!first) return r.continue(); first = false; return r.fulfill({ contentType: 'text/javascript', body: 'throw new Error("boom")' }); });
+      const page = await ctx.newPage(); await page.goto(base + '/DM42EncoderDecoder.html'); await page.fill('#src', LISTING);
+      await showCalc(page); await waitStatus(page, /Reset/);
+      check(await visible(page, '#dm42nWrap') && !(await visible(page, '#calcBody')), 'broken-state: a DM42n that stops at start stays shown, and the status points to Reset');
+      await page.click('#calcReset'); await page.click('#calcReset'); await waitStatus(page, /reset/i);
+      await waitDM42n(page);
+      await page.click('#calcLoad'); await waitStatus(page, /Loaded "SQ"/);
+      check(hasSQ(await programs(page)), 'broken-state: Reset clears it and starts a working DM42n');
       await ctx.close();
     });
   } finally { await browser.close(); server.close(); }

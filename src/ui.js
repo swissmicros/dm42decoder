@@ -63,6 +63,7 @@ function showDecoded(bytes, from) {
   let progs = DM42.decode(bytes, mode()), switched = false;
   if (progs.plus42 && !$('p42').checked) { // Plus42 literals or the Plus42 ↑ found: switch mode and decode again
     $('p42').checked = true; switched = true; showMode();
+    if (window.DM42Calc) DM42Calc.modeChanged(); // the calculator panel follows: Plus42 instead of the DM42n
     progs = DM42.decode(bytes, mode());
   }
   setSrc(DM42.listing(progs));

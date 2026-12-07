@@ -290,11 +290,12 @@
     chan.addEventListener('message', h); post({ type, id, ...extra });
     timer = setTimeout(done, ms);
   });
-  const active = () => (!!calc || !!dm) && !paused;
+  // a window whose DM42n is starting counts once it has claimed the calculator (it is downloading or booting)
+  const active = () => (!!calc || !!dm || (!!dmStarting && dmClaimed)) && !paused;
   // the DM42n saves its state (flush) and stops; a running program or an open menu keeps the last autosave
   async function stopDM42n() {
     const d = dm; if (!d) return;
-    dm = null; dmStarting = null; window.DM42n = null;
+    dm = null; dmStarting = null; dmClaimed = false; window.DM42n = null;
     try { await d.flush(); } catch {}
     d.destroy();
   }
@@ -314,18 +315,28 @@
     const m = ev.data; if (!m || m.from === me || (m.to && m.to !== me)) return;
     if (m.type === 'ping') { if (active()) post({ type: 'ack', to: m.from, re: m.id, active: true }); }
     else if (m.type === 'claim') {
+      // both windows starting a DM42n: a take-over (Web42, "Use it here") wins over a plain start, else the larger id;
+      // the one that gives way stops before it reads the saved state
+      if (dmStarting && !dmClaimed && !paused) {
+        if (!((m.take && !dmTake) || (!!m.take === dmTake && m.from > me))) return;
+        dmTakenOver++; post({ type: 'hold', to: m.from, re: m.id }); paused = true;
+        Promise.resolve(dmStarting).then(() => { pause(m.where); post({ type: 'ack', to: m.from, re: m.id, active: true }); });
+        return;
+      }
       if (active()) {
         if (calc && !calc.running()) calc.save();
-        if (dm) { // the new window must not read the DM42n's state before it is saved
+        if (dm || dmStarting) { // the new window must not read the DM42n's state before it is saved
           post({ type: 'hold', to: m.from, re: m.id }); paused = true;
-          stopDM42n().then(() => { pause(m.where); post({ type: 'ack', to: m.from, re: m.id, active: true }); });
+          // a DM42n still starting stops as soon as it has (it has nothing new to save)
+          Promise.resolve(dmStarting).then(() => stopDM42n()).then(() => { pause(m.where); post({ type: 'ack', to: m.from, re: m.id, active: true }); });
           return;
         }
         pause(m.where); post({ type: 'ack', to: m.from, re: m.id, active: true });
       }
       else if (paused && $('calcPaused')) pause(m.where);
     } else if (m.type === 'import') {
-      if (active()) { loadProgram(Uint8Array.from(m.bytes), m.names, true); post({ type: 'ack', to: m.from, re: m.id, active: true }); }
+      // a window still starting its DM42n takes it too: the import waits until the DM42n is ready
+      if (active() || (dmStarting && !paused)) { loadProgram(Uint8Array.from(m.bytes), m.names, true, !!m.plus42); post({ type: 'ack', to: m.from, re: m.id, active: true }); }
     } else if (m.type === 'closed') {
       // the window that had the calculator was closed: the page that opened it takes it back
       if (paused && openedWindow && m.where === 'app') { openedWindow = null; resume(); }
@@ -391,7 +402,7 @@
   // ---- the DM42n: in DM42 mode the encoder/decoder page runs the real DM42n firmware (DM42PGM with Free42),
   // the DM42n simulator's embed in dm42-embed/ next to the page. Without that folder the page uses Plus42 as before.
   // Copyright (C) 2026 SwissMicros GmbH. SPDX-License-Identifier: GPL-2.0-only
-  let dm = null, dmStarting = null, dmError = false, dmFailed = !$('dm42n');
+  let dm = null, dmStarting = null, dmClaimed = false, dmTake = false, dmTakenOver = 0, dmError = false, dmFailed = !$('dm42n');
   // the module only (17 KB): dm42.wasm is downloaded when the DM42n is first shown or used
   const dmModule = dmFailed ? null : import(new URL('dm42-embed/dm42-embed.js', location.href).href)
     .catch(() => { dmFailed = true; showCalc(); return null; });
@@ -404,22 +415,35 @@
       const mod = await dmModule; if (!mod) { dmStarting = null; return null; }
       // only one window runs a calculator: the one that had it saves its state and stops before this one reads it
       if (chan) {
+        dmTake = take; const t0 = dmTakenOver, givenWay = () => dmTakenOver !== t0;
         if (!take && (await ask('ping')).some(r => r.active)) { pause(); dmStarting = null; return null; }
-        await ask('claim'); paused = false; setPausedUi(false);
+        if (givenWay()) { dmStarting = null; return null; }
+        await ask('claim', { take });
+        if (givenWay()) { dmStarting = null; return null; }
+        paused = false; setPausedUi(false);
       }
+      dmClaimed = true;
       let h = null;
       try {
         h = await mod.mountDM42($('dm42n'), { onProgress: (got, total) =>
           say(`Loading the DM42n… ${(got / 1048576).toFixed(1)}${total && got <= total ? ' of ' + (total / 1048576).toFixed(1) : ''} MB`) });
-        await h.ready;
+        try { await h.ready; }
+        catch (e) {
+          if (String(e.message || e) !== 'the calculator stopped') throw e;
+          // most likely a saved state it cannot start from: reset() deletes that state and starts afresh
+          dmStarting = null; dmClaimed = false; dm = window.DM42n = h;
+          say('<span class="err">The DM42n stopped while starting, perhaps because of its saved state. Press <b>Reset calculator</b> (twice) to clear its memory and start it again.</span>');
+          return dm;
+        }
+        // another window took over while this one started: stop (nothing new to save)
+        if (paused) { h.destroy(); dmStarting = null; dmClaimed = false; return null; }
         dm = window.DM42n = h; // for testing from the console
-        if (paused) { stopDM42n(); return null; } // another window took over while this one started
         if (WHERE !== 'app') say('DM42n ready. Press <b>Load program into calculator</b>, then XEQ and pick the program from the menu.');
         else if (!store.get('dm42nAppTip')) { store.set('dm42nAppTip', 1); say('DM42n ready. MENU in the corner has programs, the mode and more.'); }
         return dm;
       } catch (e) {
         if (h) h.destroy();
-        dmStarting = null; dmFailed = dmError = true; showCalc();
+        dmStarting = null; dmClaimed = false; dmFailed = dmError = true; showCalc();
         say(`<span class="err">DM42n: ${esc(e.message || e)}. Plus42 is used instead.</span>`);
         return null;
       }
@@ -442,23 +466,32 @@
     if ($('calcIntro')) $('calcIntro').innerHTML = d ? 'The encoded program goes straight into the DM42n: the real DM42n firmware (DM42PGM with Free42), running in this page. No file to save and import: press <b>Load program into calculator</b>, then XEQ. Plus42 mode uses Plus42 instead.' : intro;
     if ($('calcCredit')) $('calcCredit').innerHTML = d ? 'Calculator: the <a href="https://tech.swissmicros.com/dm42/">DM42n simulator</a> (DM42PGM firmware with Free42) © SwissMicros GmbH, GNU GPL v2 (<a href="dm42-embed/README.txt">source and licence</a>). Free42 © 2004–2026 Thomas Okken.' : credit;
   }
-  on('p42', 'change', () => { showCalc(); if (WHERE === 'app' || ($('calcSec') && !$('calcSec').hidden)) start(); });
+  const calcOpen = () => WHERE === 'app' || ($('calcSec') && !$('calcSec').hidden);
+  on('p42', 'change', () => { showCalc(); if (calcOpen()) start(); });
+  // Plus42 mode turned on by the page itself (a decoded file with Plus42 content), or by a Plus42 program arriving
+  function toPlus42() {
+    if (plus42() || !$('p42')) return;
+    $('p42').checked = true; applyMode(); showCalc();
+  }
   async function loadDM42n(bytes, names) {
     const d = await dm42n(); if (!d) return null; // the DM42n could not start: Plus42 takes the program
     const r = await d.importRaw(bytes);
     if (r.ok) say(`Loaded ${esc(r.labels.map(l => `"${l}"`).join(', ') || names.join(', ') || 'the program')} (${bytes.length} bytes) into the DM42n. Press XEQ and pick it from the menu.`);
-    else say(`<span class="err">${r.error === 'calculator busy' ? 'The calculator is busy: press EXIT on it, then try again.' : 'The DM42n did not take the program: ' + esc(r.error) + '.'}</span>`);
+    else say(`<span class="err">${r.error === 'calculator busy' ? 'The calculator is busy: press EXIT on it, then try again.'
+      : 'The DM42n did not take the program: ' + esc(r.error) + (r.error === 'the calculator stopped' ? '. Press <b>Reset calculator</b> (twice) to start it again.' : '.')}</span>`);
     return r.ok;
   }
 
   // program bytes into the calculator; when another window runs it, they are sent there
-  async function loadProgram(bytes, names, remote = false) {
-    if (dm42nWanted()) { const ok = await loadDM42n(bytes, names); if (ok !== null) return ok; }
+  // p42: the bytes are Plus42 content (the DM42n cannot run them: this window switches to Plus42 mode)
+  async function loadProgram(bytes, names, remote = false, p42 = plus42()) {
     if (paused) {
-      const r = await ask('import', { bytes: Array.from(bytes), names }, 600);
+      const r = await ask('import', { bytes: Array.from(bytes), names, plus42: p42 }, 600);
       if (r.some(x => x.active)) { say(`Sent ${esc(names.join(', '))} to the calculator in its own window.`); if (openedWindow && !openedWindow.closed) openedWindow.focus(); return true; }
       await resume(); // nobody answered: take the calculator back here
     }
+    if (p42 && !plus42()) { toPlus42(); if (WHERE !== 'app') say('Plus42 program: Plus42 mode turned on.'); }
+    if (dm42nWanted()) { const ok = await loadDM42n(bytes, names); if (ok !== null) return ok; }
     await start(); if (!calc) return false;
     calc.importRaw(bytes);
     say(`Loaded ${esc(names.join(', ') || 'the program')} (${bytes.length} bytes)${remote ? ' from the encoder/decoder' : ''}. Press XEQ and pick it from the menu.`);
@@ -520,6 +553,7 @@
   });
   // for the stand-alone page (calc.html)
   window.DM42Calc = { start, resume, loadProgram, progNames, setSkin, say, esc, plus42, applyMode, dm42nShown: dm42nWanted,
+    modeChanged: () => { applyMode(); showCalc(); if (calcOpen()) start(); },
     setZoom: z => { if (Math.abs(z - zoom) > 0.01) { zoom = z; paint(); } }, active, skins: Object.keys(SKINS) };
   // ---- show / hide: collapsed by default; plus42.wasm is only downloaded once the calculator is shown ----
   on('calcToggle', 'click', () => {
