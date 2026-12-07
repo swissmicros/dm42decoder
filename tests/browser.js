@@ -1,0 +1,106 @@
+// node tests/browser.js — drives DM42EncoderDecoder.html in Chromium: the DM42n calculator in DM42 mode
+// (dm42-embed/), Plus42 in Plus42 mode and as the fallback. Needs Playwright, which the project does not
+// depend on: `npm i --no-save playwright && npx playwright install chromium` (or NODE_PATH pointing at one).
+// Not part of tests/run.js. SHOT=1 also saves screenshots of the calculator panel to tests/.cache/.
+// Copyright (C) 2026 SwissMicros GmbH
+// SPDX-License-Identifier: GPL-2.0-only
+const http = require('http'), fs = require('fs'), path = require('path');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch {
+  console.error('Playwright is not installed: npm i --no-save playwright && npx playwright install chromium'); process.exit(2);
+}
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css' };
+const server = http.createServer((req, res) => {
+  const p = path.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const file = path.join(ROOT, p === '/' ? 'DM42EncoderDecoder.html' : p);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+
+let fails = 0;
+const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails++; };
+const LISTING = 'LBL "SQ"\nX↑2\nRTN\nEND';
+const T = 60000;
+
+async function open(browser, base, routes = {}) {
+  const ctx = await browser.newContext({ serviceWorkers: 'block' });
+  for (const [pattern, status] of Object.entries(routes)) await ctx.route(pattern, r => r.fulfill({ status, body: 'not found' }));
+  const page = await ctx.newPage();
+  page.on('pageerror', e => console.log('  page error:', e.message));
+  await page.goto(base + '/DM42EncoderDecoder.html');
+  await page.fill('#src', LISTING);
+  return { ctx, page };
+}
+const visible = (page, sel) => page.locator(sel).isVisible();
+const status = page => page.locator('#calcStatus').innerText();
+const waitStatus = (page, re) => page.waitForFunction(s => new RegExp(s).test(document.getElementById('calcStatus').innerText), re.source, { timeout: T });
+const waitDM42n = page => page.waitForFunction(() => window.DM42n, null, { timeout: T });
+const programs = page => page.evaluate(() => window.DM42n.programs());
+const hasSQ = list => list.some(p => p.includes('SQ'));
+async function showCalc(page) { await page.click('#calcToggle'); }
+async function step(name, fn) { try { await fn(); } catch (e) { check(false, `${name}: ${e.message.split('\n')[0]}`); } }
+
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  try {
+    await step('DM42n', async () => {
+      const { ctx, page } = await open(browser, base);
+      await showCalc(page); await waitDM42n(page);
+      check(await visible(page, '#dm42n') && !(await visible(page, '#calcBody')) && !(await visible(page, '#calcShot')),
+        'dm42n shown: DM42 mode shows the DM42n, not Plus42, and hides Copy display image');
+
+      await page.click('#calcLoad'); await waitStatus(page, /Loaded "SQ"/);
+      const r = await page.evaluate(async () => { await window.DM42n.run('7\nXEQ "SQ"'); return (await window.DM42n.stack())[0].text; });
+      check(hasSQ(await programs(page)) && r.startsWith('49'), `load: SQ imported into the DM42n and 7 XEQ "SQ" gives ${r}`);
+
+      await page.evaluate(() => document.getElementById('dm42n').shadowRoot.querySelector('[tabindex="0"]').focus());
+      await page.keyboard.type('12');
+      await page.click('#calcLoad'); await waitStatus(page, /EXIT/);
+      check(/busy/i.test(await status(page)), 'busy: Load while a number is typed says to press EXIT');
+      await page.evaluate(() => document.getElementById('dm42n').shadowRoot.querySelector('[tabindex="0"]').focus());
+      await page.keyboard.press('Escape');
+
+      await page.check('#p42');
+      await page.waitForFunction(() => !document.getElementById('calcBody').hidden && document.getElementById('dm42n').hidden, null, { timeout: T });
+      if (process.env.SHOT) await page.locator('#calcSec').screenshot({ path: path.join(__dirname, '.cache', 'plus42-mode.png') });
+      await page.uncheck('#p42');
+      await page.waitForFunction(() => document.getElementById('calcBody').hidden && !document.getElementById('dm42n').hidden, null, { timeout: T });
+      check(hasSQ(await programs(page)), 'toggle: Plus42 mode on shows Plus42; off again shows the same DM42n with SQ');
+      if (process.env.SHOT) {
+        for (const [w, n] of [[1280, 'desktop'], [390, 'phone']]) {
+          await page.setViewportSize({ width: w, height: 900 });
+          await page.locator('#calcSec').screenshot({ path: path.join(__dirname, '.cache', `dm42n-${n}.png`) });
+        }
+      }
+
+      await page.waitForTimeout(1500); // the embed saves its state about half a second after a change
+      await page.reload(); await showCalc(page); await waitDM42n(page);
+      await page.evaluate(() => window.DM42n.ready);
+      check(hasSQ(await programs(page)), 'persist: after a reload the DM42n still has SQ');
+      await ctx.close();
+    });
+
+    await step('fallback', async () => {
+      const { ctx, page } = await open(browser, base, { '**/dm42-embed/**': 404 });
+      await showCalc(page);
+      await page.click('#calcLoad'); await waitStatus(page, /Loaded "SQ"/);
+      check(await visible(page, '#calcBody') && !(await visible(page, '#dm42n')), 'fallback: without dm42-embed/ the page uses Plus42');
+      await ctx.close();
+    });
+
+    await step('wasm-404', async () => {
+      const { ctx, page } = await open(browser, base, { '**/dm42-embed/dm42.wasm': 404 });
+      await showCalc(page); await waitStatus(page, /could not load/);
+      await page.waitForFunction(() => !document.getElementById('calcBody').hidden, null, { timeout: T });
+      check(await visible(page, '#calcBody'), 'wasm-404: a failed DM42n download is reported and Plus42 takes over');
+      await ctx.close();
+    });
+  } finally { await browser.close(); server.close(); }
+  console.log(fails ? `\n${fails} check(s) failed` : '\nAll browser checks passed');
+  process.exit(fails ? 1 : 0);
+})();
