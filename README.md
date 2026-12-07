@@ -4,8 +4,11 @@ A single-file, in-browser encoder/decoder for SwissMicros DM42 / Free42 / HP-42S
 It turns program listings into `.raw` files the calculator can load, and `.raw` files back into listings,
 and has a built-in **Plus42 calculator** to run them right away.
 
-- **Use it online:** https://rudibr.github.io/DM42EncoderDecoder/
-- **Or offline:** download `DM42EncoderDecoder.html` and `plus42.wasm` from the [latest release](https://github.com/rudibr/DM42EncoderDecoder/releases/latest),
+Created by Rudi Bjørn Rasmussen at github.com/rudibr/DM42EncoderDecoder and moved here, with its full history, in
+December 2026. In DM42 mode the calculator is the DM42n (see below).
+
+- **Use it online:** https://dm42decoder.swissmicros.com/
+- **Or offline:** download `DM42EncoderDecoder.html` and `plus42.wasm` from the [latest release](https://github.com/swissmicros/dm42decoder/releases/latest),
   put them in the same folder and open the HTML file in any browser. The encoder/decoder needs nothing else;
   `plus42.wasm` is only needed for the calculator. Some browsers do not let a page opened from disk load files,
   so for the calculator offline, open the folder through a local web server (for example `python3 -m http.server`).
@@ -97,7 +100,7 @@ and the DM42 (34-digit decimal).
 
 **Web42** is the calculator on its own page, installable as an app. **Open Web42 (own window / app)** (next to
 *Show Plus42 Calculator*) opens it:
-[calc.html](https://rudibr.github.io/DM42EncoderDecoder/calc.html), which is also a direct link to it.
+[calc.html](https://dm42decoder.swissmicros.com/calc.html), which is also a direct link to it.
 The full user guide, with screenshots: **[docs/calculator.md](docs/calculator.md)**.
 
 - The calculator fills the window, in portrait by default. **Layout** in the menu switches to landscape (display and
@@ -115,7 +118,7 @@ The full user guide, with screenshots: **[docs/calculator.md](docs/calculator.md
 
 **How it works:** an illustrated explainer of the layers (page JavaScript, the browser shell, Plus42 compiled to
 WebAssembly) and of how Thomas Okken's C++ files are compiled into `plus42.wasm`, with a step-by-step key press:
-[rudibr.github.io/DM42EncoderDecoder/how-it-works.html](https://rudibr.github.io/DM42EncoderDecoder/how-it-works.html)
+[dm42decoder.swissmicros.com/how-it-works.html](https://dm42decoder.swissmicros.com/how-it-works.html)
 (source: [`docs/how-it-works.html`](docs/how-it-works.html)). Build steps: [`calc/README.md`](calc/README.md).
 
 ## Development

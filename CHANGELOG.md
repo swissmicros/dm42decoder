@@ -3,7 +3,12 @@
 All notable changes to DM42EncoderDecoder. Version numbers follow [semantic versioning](https://semver.org/):
 a new patch number for fixes, a new minor number for new features, a new major number for changes that can break existing listings or files.
 
-## [Unreleased]
+## [4.9.0] - 2026-12-07
+
+### Changed
+- The project moved to SwissMicros: [github.com/swissmicros/dm42decoder](https://github.com/swissmicros/dm42decoder),
+  served at [dm42decoder.swissmicros.com](https://dm42decoder.swissmicros.com/), with its full history. Rudi Bjørn Rasmussen
+  remains its author; his repository will be archived, pointing here. The older converter that was there is retired.
 
 ### Added
 - **DM42 mode runs the DM42n.** With the DM42n simulator's embed (`dm42-embed/`) next to the page, the calculator in

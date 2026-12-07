@@ -1,6 +1,6 @@
 # Web42: the stand-alone calculator
 
-**Open it:** <https://rudibr.github.io/DM42EncoderDecoder/calc.html>
+**Open it:** <https://dm42decoder.swissmicros.com/calc.html>
 
 **Web42** is a calculator on its own page, and an app you can install: the real [Plus42](https://thomasokken.com/plus42/)
 by Thomas Okken, compiled for the browser unchanged, with the DM42's 400 × 240 display and its graphics mode.
@@ -27,7 +27,7 @@ It is part of [DM42EncoderDecoder](../README.md) and shares its calculator with 
 
 ## Opening it
 
-- **Direct link:** <https://rudibr.github.io/DM42EncoderDecoder/calc.html>. Bookmark it, or share it.
+- **Direct link:** <https://dm42decoder.swissmicros.com/calc.html>. Bookmark it, or share it.
 - **From the encoder/decoder page:** **Open Web42 (own window / app)**, next to *Show Plus42 Calculator*,
   opens it in a window of its own.
 
@@ -87,7 +87,7 @@ All choices are kept in the browser.
 - **Load .txt listing:** the listing is encoded first, exactly as on the encoder/decoder page, then loaded.
   The same listing syntax applies (line numbers optional, comments with `'`, `;` or `@`, ASCII alternatives
   like `RDN`, `SIGMA+`). Plus42 listings are recognised. If a line cannot be encoded, the message says which;
-  open the file in the [encoder/decoder](https://rudibr.github.io/DM42EncoderDecoder/) to fix it.
+  open the file in the [encoder/decoder](https://dm42decoder.swissmicros.com/) to fix it.
 - **Drag and drop:** on a computer, drop a `.raw` or `.txt` file anywhere on the window.
 
 Then press **XEQ** and pick the program from the menu on the display.
@@ -153,6 +153,6 @@ In ALPHA mode, letters and other characters you type go straight into the ALPHA 
   unchanged, and used with his kind permission. Thank you, Thomas.
 - Decimal arithmetic: Intel® Decimal Floating-Point Math Library (BSD licence).
 - The page, skins, app and encoder/decoder: Rudi Bjørn Rasmussen, GNU GPL v2.
-  Source: [github.com/rudibr/DM42EncoderDecoder](https://github.com/rudibr/DM42EncoderDecoder).
+  Source: [github.com/swissmicros/dm42decoder](https://github.com/swissmicros/dm42decoder).
 
-How the calculator is built and runs in the browser: [how-it-works.html](https://rudibr.github.io/DM42EncoderDecoder/how-it-works.html).
+How the calculator is built and runs in the browser: [how-it-works.html](https://dm42decoder.swissmicros.com/how-it-works.html).

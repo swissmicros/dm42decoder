@@ -1,6 +1,6 @@
 # Night LED: a skin for Free42 and Plus42
 # Red LED display on black, keys glowing red, shifted functions glowing amber.
-# Made with DM42EncoderDecoder (https://rudibr.github.io/DM42EncoderDecoder/) by Rudi Bjørn Rasmussen, 2026.
+# Made with DM42EncoderDecoder (https://dm42decoder.swissmicros.com/) by Rudi Bjørn Rasmussen, 2026.
 # The keyboard follows Thomas Okken's Plus42 skin: a row of six softkeys (keys 1-6) under the display,
 # and the Σ+ ... XEQ row as direct commands (macros 50-61, taken from Plus42.layout).
 #

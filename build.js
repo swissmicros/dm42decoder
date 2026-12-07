@@ -22,7 +22,7 @@ const fontNotice = [src('fonts/OFL-JetBrainsMono.txt').split('\n')[0], ofl[0], .
 
 const header = `
   DM42EncoderDecoder ${version}
-  https://github.com/rudibr/DM42EncoderDecoder
+  https://github.com/swissmicros/dm42decoder
 
   Copyright (C) 2026 Rudi Bjørn Rasmussen
   The instruction table and encoding rules are adapted from Free42,

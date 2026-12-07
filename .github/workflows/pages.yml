@@ -1,5 +1,5 @@
 # Publishes the page with GitHub Pages on every push to main:
-# https://rudibr.github.io/DM42EncoderDecoder/
+# https://dm42decoder.swissmicros.com/
 name: Pages
 on:
   push:
@@ -35,6 +35,7 @@ jobs:
           cp -r icons _site/icons
           cp -r skins _site/skins
           cp -r dm42-embed _site/dm42-embed
+          cp -r redirects/. _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
