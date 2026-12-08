@@ -40,3 +40,8 @@ DM42n simulator embed (dm42-embed/)
   the complete source of the build is in dm42-embed/README.txt. The face image
   dm42-embed/assets/dm42n.png is (C) SwissMicros GmbH, not under the GPL, and
   may be used, copied and redistributed freely (dm42-embed/assets/ATTRIBUTION.md).
+
+swissmicros-web-base (base/, bundled into the page)
+  The SwissMicros header, footer, theme and tokens: Copyright (c) SwissMicros
+  GmbH, MIT licence (base/LICENSE). The SwissMicros logo in it is a trademark
+  of SwissMicros GmbH and is not covered by the MIT licence.
