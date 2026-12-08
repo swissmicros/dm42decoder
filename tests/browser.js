@@ -105,6 +105,27 @@ async function step(name, fn) { if (process.env.ONLY && !process.env.ONLY.split(
       }
     });
 
+    await step('layout-shift', async () => {
+      // the bar is in place before the page under it is painted, and nothing else moves on load (CLS under 0.01;
+      // what is left is the embedded fonts replacing the fallback, about 0.001)
+      for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+        for (let i = 0; i < 2; i++) {
+          const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: 'light', viewport });
+          const page = await ctx.newPage();
+          await page.goto(base + '/DM42EncoderDecoder.html', { waitUntil: 'load' });
+          await page.waitForTimeout(500);
+          const cls = await page.evaluate(() => new Promise(res => {
+            let sum = 0;
+            new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) sum += e.value; })
+              .observe({ type: 'layout-shift', buffered: true });
+            setTimeout(() => res(sum), 200);
+          }));
+          check(cls < 0.01, `layout-shift: ${viewport.width}×${viewport.height}, load ${i + 1}: CLS ${cls.toFixed(4)} < 0.01`);
+          await ctx.close();
+        }
+      }
+    });
+
     await step('colours', async () => {
       // the page's colours are the base's tokens, with a stored theme and with the OS's; the bar is the base's size
       const PAGE = { light: 'rgb(233, 230, 223)', dark: 'rgb(20, 21, 23)' }, ACCENT = { light: 'rgb(47, 109, 181)', dark: 'rgb(106, 165, 236)' };

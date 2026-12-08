@@ -17,11 +17,23 @@ let esbuild;
 try { esbuild = require('esbuild'); } catch {
   console.error('esbuild is not installed: run npm ci'); process.exit(1);
 }
+// Where the encoder page keeps the reader's light/dark pick: site.js gets it as __THEME_KEY__, the <head> as the base's
+// themeBootScript(THEME_KEY), taken from base/src/theme.ts itself (bundled and run here), so the two cannot drift.
+const THEME_KEY = 'dm42theme';
+const themeBoot = (() => {
+  const out = esbuild.buildSync({
+    stdin: { contents: "export { themeBootScript } from './base/src/theme.ts';", resolveDir: __dirname, loader: 'js' },
+    bundle: true, format: 'cjs', platform: 'neutral', target: 'es2020', write: false,
+  }).outputFiles[0].text;
+  const m = { exports: {} };
+  new Function('module', 'exports', out)(m, m.exports);
+  return m.exports.themeBootScript(THEME_KEY);
+})();
 // src/site.js and the base it imports, as one classic script for the page (deterministic: esbuild is pinned exactly)
 const site = esbuild.buildSync({
   entryPoints: [path.join(__dirname, 'src', 'site.js')], absWorkingDir: __dirname,
   bundle: true, format: 'iife', target: 'es2020', minify: false, write: false,
-  define: { __VERSION__: JSON.stringify(version) },
+  define: { __VERSION__: JSON.stringify(version), __THEME_KEY__: JSON.stringify(THEME_KEY) },
 }).outputFiles[0].text.replace(/<\/script/gi, '<\\/script').trimEnd();
 const baseStyle = fs.readFileSync(path.join(__dirname, 'base', 'src', 'base.css'), 'utf8').trimEnd();
 
@@ -33,9 +45,14 @@ const fonts = [
   return `@font-face{font-family:'${family}';font-style:normal;font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${b64}) format('woff2')}`;
 }).join('\n');
 
+// Text for the HTML comment at the top of a page: no "--" in it (a "-" before another "-" gets a space after it).
+const commentSafe = s => s.replace(/-(?=-)/g, '- ');
 // OFL requires the copyright notices and licence text to travel with the fonts.
 const ofl = src('fonts/OFL-InterTight.txt').split('\n');
-const fontNotice = [src('fonts/OFL-JetBrainsMono.txt').split('\n')[0], ofl[0], ...ofl.slice(1)].join('\n').replace(/--/g, '- -');
+const fontNotice = commentSafe([src('fonts/OFL-JetBrainsMono.txt').split('\n')[0], ofl[0], ...ofl.slice(1)].join('\n'));
+// MIT requires its notice in every copy of a substantial portion: the encoder page bundles much of the base (and its
+// logo, which the licence's last paragraph keeps out of the MIT terms).
+const baseNotice = commentSafe(fs.readFileSync(path.join(__dirname, 'base', 'LICENSE'), 'utf8').trimEnd());
 
 // the HTML comment at the top of a page; DM42EncoderDecoder.html's also names the bundled base
 const header = file => `
@@ -61,7 +78,12 @@ const header = file => `
   Embedded fonts: Inter Tight and JetBrains Mono, under the SIL Open Font License 1.1:
 
 ${fontNotice}
-`;
+${file === 'index.html' ? `
+  The SwissMicros header, footer, theme and their styles (base.css) are from
+  swissmicros-web-base, https://github.com/swissmicros/swissmicros-web-base:
+
+${baseNotice}
+` : ''}`;
 
 const fill = s => s.replace(/\{\{VERSION\}\}/g, version);
 // skin previews for the stand-alone calculator's menu (src/thumbs/*.jpg, made with tools/thumbs.py)
@@ -76,6 +98,7 @@ const calcTokens = file => file === 'calc.html' ? src('calc-tokens.css').replace
 const page = file => {
   const html = fill(src(file))
     .replace('<!--{{HEADER_COMMENT}}-->', () => `<!--${header(file)}-->`)
+    .replace('<!--{{THEMEBOOT}}-->', () => themeBoot)
     .replace('<!--{{CALCBODY}}-->', () => src('calcbody.html').trimEnd())
     .replace('/*{{FONTS}}*/', () => fonts)
     .replace('/*{{STYLE}}*/', () => fill(src('style.css')).replace(/\/\*\{\{CALCTOKENS\}\}\*\/\n/, () => calcTokens(file)).trimEnd())

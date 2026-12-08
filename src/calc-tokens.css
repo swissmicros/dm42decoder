@@ -1,4 +1,4 @@
-/* Web42's colours (calc.html only; build.js inlines them where style.css has /*{{CALCTOKENS}}*/). The encoder page's
+/* Web42's colours (calc.html only; build.js inlines them where style.css has the CALCTOKENS placeholder). The encoder page's
    are in tokens.css, on the base's. Copyright (C) 2026 Rudi Bjørn Rasmussen. SPDX-License-Identifier: GPL-2.0-only */
 :root{color-scheme:dark;--bg:#16181a;--case:#1f2225;--pane:#121416;--line:#2e3236;--ink:#e6e3da;--dim:#9a9d9f;--acc:#f0922b;--acch:#ffa443;--onacc:#1a1206;--ok:#7fc79a;--err:#ff7a6b;--warn:#f2c94c;
   --btn:#2a2e32;--btnb:#3a3f44;--btnh:#33383d;--code:#25292c;--ro:#101213;--ph:#5d6266;--tagon:#3a2a12;--shade:rgba(0,0,0,.6)}

@@ -8,8 +8,9 @@ a new patch number for fixes, a new minor number for new features, a new major n
 ### Changed
 - The SwissMicros header, footer and theme now come from [swissmicros-web-base](https://github.com/swissmicros/swissmicros-web-base)
   (MIT). The page follows the system's light or dark setting until you pick one; a stored pick (`dm42theme`) is kept.
-  The old sun/moon button is gone. The version moved from the title to the footer (it is still in About).
-  Web42 (`calc.html`) looks as before.
+  The colours are SwissMicros' (a blue accent instead of orange). The old sun/moon button is gone. The version moved
+  from the heading to the footer (it is still in About). The page no longer moves down as it loads. Web42
+  (`calc.html`) looks as before.
 
 ### Developer
 - Clone with `git clone --recursive` (or `git submodule update --init`), and run `npm ci` before `node build.js`:
