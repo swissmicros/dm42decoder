@@ -10,9 +10,16 @@
 <style>
 /*{{FONTS}}*/
 /*{{BASESTYLE}}*/
+/*{{TOKENS}}*/
 /*{{STYLE}}*/
-/* the title row below the SwissMicros bar (this page only: style.css is shared with calc.html) */
+/* This page only (style.css is shared with calc.html, whose built file must not change): the title row below the
+   SwissMicros bar, and the bar as the base draws it. style.css's element rules for header and button reach the
+   bar too; .topbar overrides all of header's, and these undo button's on the theme switch and the About button. */
 .intro{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px max(3vw,14px);background:var(--case);border-bottom:1px solid var(--line)}
+.theme-switch button{min-height:revert;font:revert;gap:revert}
+.theme-switch button:not([aria-pressed="true"]):hover{background:none}
+.topbar #aboutBtn{height:30px;min-height:0;padding:0 12px;font:inherit;font-size:14px;color:var(--text);background:var(--panel);border-color:var(--line);border-radius:6px}
+.topbar #aboutBtn:hover{background:var(--chip)}
 </style>
 </head>
 <body data-calc-where="page">

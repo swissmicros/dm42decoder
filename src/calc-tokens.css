@@ -1,0 +1,6 @@
+/* Web42's colours (calc.html only; build.js inlines them where style.css has /*{{CALCTOKENS}}*/). The encoder page's
+   are in tokens.css, on the base's. Copyright (C) 2026 Rudi Bjørn Rasmussen. SPDX-License-Identifier: GPL-2.0-only */
+:root{color-scheme:dark;--bg:#16181a;--case:#1f2225;--pane:#121416;--line:#2e3236;--ink:#e6e3da;--dim:#9a9d9f;--acc:#f0922b;--acch:#ffa443;--onacc:#1a1206;--ok:#7fc79a;--err:#ff7a6b;--warn:#f2c94c;
+  --btn:#2a2e32;--btnb:#3a3f44;--btnh:#33383d;--code:#25292c;--ro:#101213;--ph:#5d6266;--tagon:#3a2a12;--shade:rgba(0,0,0,.6)}
+:root[data-theme=light]{color-scheme:light;--bg:#e9ecef;--case:#ffffff;--pane:#fbfbfc;--line:#d3d8dd;--ink:#1c1f22;--dim:#5b6268;--acc:#b45a08;--acch:#9a4c06;--onacc:#ffffff;--ok:#1d7a3e;--err:#c0301f;--warn:#8a6100;
+  --btn:#f1f3f5;--btnb:#c6ccd2;--btnh:#e3e7ea;--code:#eceef1;--ro:#f0f1f3;--ph:#8a9096;--tagon:#fbe3c8;--shade:rgba(20,24,28,.45)}

@@ -1,7 +1,8 @@
 // Builds from src/: DM42EncoderDecoder.html (the encoder/decoder with the calculator), calc.html (the stand-alone
 // calculator, installable as an app) and sw.js (its offline cache). Both pages share the calculator's code.
 // DM42EncoderDecoder.html also gets the SwissMicros header, footer and theme from base/ (the submodule
-// swissmicros-web-base): its base.css, and src/site.js bundled with esbuild (a devDependency: npm ci).
+// swissmicros-web-base): its base.css, its colours on the base's tokens (src/tokens.css), and src/site.js bundled
+// with esbuild (a devDependency: npm ci).
 //   node build.js          write the files
 //   node build.js --check  exit 1 if a committed file is out of date (used by CI)
 // SPDX-License-Identifier: GPL-2.0-only
@@ -68,12 +69,17 @@ const thumb = name => {
   const f = path.join(__dirname, 'src', 'thumbs', name + '.jpg');
   return fs.existsSync(f) ? 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64') : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 };
+// The page's colours. calc.html (Web42) keeps its own (calc-tokens.css, without its comment, where style.css has the
+// placeholder, so its built file is unchanged); the encoder page has none there: its tokens.css, after base.css, maps
+// style.css's names to the base's.
+const calcTokens = file => file === 'calc.html' ? src('calc-tokens.css').replace(/^\/\*[\s\S]*?\*\/\n/, '') : '';
 const page = file => {
   const html = fill(src(file))
     .replace('<!--{{HEADER_COMMENT}}-->', () => `<!--${header(file)}-->`)
     .replace('<!--{{CALCBODY}}-->', () => src('calcbody.html').trimEnd())
     .replace('/*{{FONTS}}*/', () => fonts)
-    .replace('/*{{STYLE}}*/', () => fill(src('style.css')).trimEnd())
+    .replace('/*{{STYLE}}*/', () => fill(src('style.css')).replace(/\/\*\{\{CALCTOKENS\}\}\*\/\n/, () => calcTokens(file)).trimEnd())
+    .replace('/*{{TOKENS}}*/', () => src('tokens.css').trimEnd())
     .replace('/*{{APPSTYLE}}*/', () => src('app.css').trimEnd())
     .replace('/*{{CODEC}}*/', () => fill(src('codec.js')).replace(/\nif \(typeof module[^\n]*\n?$/, '\n').trimEnd())
     .replace('/*{{UI}}*/', () => fill(src('ui.js')).trimEnd())

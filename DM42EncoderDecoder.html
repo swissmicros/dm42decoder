@@ -229,16 +229,28 @@ body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.4 sy
 .site-footer p { margin: 2px 0; }
 .site-footer a { color: inherit; text-decoration: none; }
 .site-footer a:hover { text-decoration: underline; }
+/* DM42EncoderDecoder — the encoder page's colours on the base's tokens (base/src/base.css, swissmicros-web-base),
+   inlined into DM42EncoderDecoder.html only, after base.css. style.css keeps its own names; calc.html (Web42) keeps
+   its old colours (calc-tokens.css). Light by default, dark by the OS unless light is forced, dark when forced.
+   Copyright (C) 2026 Rudi Bjørn Rasmussen. SPDX-License-Identifier: GPL-2.0-only */
+:root{--bg:var(--page);--case:var(--panel);--ink:var(--text);--dim:var(--muted);--acc:var(--accent);--err:var(--bad);--warn:var(--amber);
+  --code:var(--chip);--btn:var(--chip);--btnb:var(--line);
+  --btnh:color-mix(in srgb,var(--chip) 90%,var(--text));--ph:color-mix(in srgb,var(--muted) 70%,var(--panel));
+  --tagon:color-mix(in srgb,var(--accent) 20%,var(--panel));
+  --pane:color-mix(in srgb,var(--panel) 50%,#fff);--ro:color-mix(in srgb,var(--panel) 50%,var(--page));
+  --acch:color-mix(in srgb,var(--accent) 85%,#000);--onacc:#fff;--shade:rgba(20,24,28,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --pane:color-mix(in srgb,var(--page) 75%,#000);--ro:color-mix(in srgb,var(--page) 60%,#000);
+  --acch:color-mix(in srgb,var(--accent) 80%,#fff);--onacc:var(--page);--shade:rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{
+  --pane:color-mix(in srgb,var(--page) 75%,#000);--ro:color-mix(in srgb,var(--page) 60%,#000);
+  --acch:color-mix(in srgb,var(--accent) 80%,#fff);--onacc:var(--page);--shade:rgba(0,0,0,.6)}
 /* DM42EncoderDecoder — styles. Copyright (C) 2026 Rudi Bjørn Rasmussen. SPDX-License-Identifier: GPL-2.0-only */
 /* VOICE: a precise bench tool, calm and dark.
    IDEA: the DM42 itself — graphite case, the two listing panes read like its screen in PRGM mode.
    PICTURE: the two editors are the picture; line numbers and hex sit side by side.
    COLOUR: graphite case, LCD-paper text, the shift-key orange as the one accent.
    TYPE: Inter Tight for labels, JetBrains Mono for code. LAYOUT: toolbar, two panes, status strip, reference. */
-:root{color-scheme:dark;--bg:#16181a;--case:#1f2225;--pane:#121416;--line:#2e3236;--ink:#e6e3da;--dim:#9a9d9f;--acc:#f0922b;--acch:#ffa443;--onacc:#1a1206;--ok:#7fc79a;--err:#ff7a6b;--warn:#f2c94c;
-  --btn:#2a2e32;--btnb:#3a3f44;--btnh:#33383d;--code:#25292c;--ro:#101213;--ph:#5d6266;--tagon:#3a2a12;--shade:rgba(0,0,0,.6)}
-:root[data-theme=light]{color-scheme:light;--bg:#e9ecef;--case:#ffffff;--pane:#fbfbfc;--line:#d3d8dd;--ink:#1c1f22;--dim:#5b6268;--acc:#b45a08;--acch:#9a4c06;--onacc:#ffffff;--ok:#1d7a3e;--err:#c0301f;--warn:#8a6100;
-  --btn:#f1f3f5;--btnb:#c6ccd2;--btnh:#e3e7ea;--code:#eceef1;--ro:#f0f1f3;--ph:#8a9096;--tagon:#fbe3c8;--shade:rgba(20,24,28,.45)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px max(3vw,14px);background:var(--case);border-bottom:1px solid var(--line)}
@@ -447,8 +459,14 @@ body.resizing,body.resizing *{cursor:row-resize!important;user-select:none}
 .calcBody.land.skin-photo{width:auto;padding:26px 40px 26px 28px;border-radius:40px}
 .calcbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .calcbar .detach{gap:8px;text-decoration:none;color:var(--ink)}.calcbar .detach svg{color:var(--acc)}
-/* the title row below the SwissMicros bar (this page only: style.css is shared with calc.html) */
+/* This page only (style.css is shared with calc.html, whose built file must not change): the title row below the
+   SwissMicros bar, and the bar as the base draws it. style.css's element rules for header and button reach the
+   bar too; .topbar overrides all of header's, and these undo button's on the theme switch and the About button. */
 .intro{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px max(3vw,14px);background:var(--case);border-bottom:1px solid var(--line)}
+.theme-switch button{min-height:revert;font:revert;gap:revert}
+.theme-switch button:not([aria-pressed="true"]):hover{background:none}
+.topbar #aboutBtn{height:30px;min-height:0;padding:0 12px;font:inherit;font-size:14px;color:var(--text);background:var(--panel);border-color:var(--line);border-radius:6px}
+.topbar #aboutBtn:hover{background:var(--chip)}
 </style>
 </head>
 <body data-calc-where="page">

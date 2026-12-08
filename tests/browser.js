@@ -105,6 +105,43 @@ async function step(name, fn) { if (process.env.ONLY && !process.env.ONLY.split(
       }
     });
 
+    await step('colours', async () => {
+      // the page's colours are the base's tokens, with a stored theme and with the OS's; the bar is the base's size
+      const PAGE = { light: 'rgb(233, 230, 223)', dark: 'rgb(20, 21, 23)' }, ACCENT = { light: 'rgb(47, 109, 181)', dark: 'rgb(106, 165, 236)' };
+      for (const [theme, os, stored] of [['light', 'dark', 'light'], ['dark', 'light', 'dark'], ['light', 'light', null], ['dark', 'dark', null]]) {
+        const errors = [];
+        const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: os, viewport: { width: 1280, height: 800 } });
+        if (stored) await ctx.addInitScript(k => { try { localStorage.setItem('dm42theme', k); } catch {} }, stored);
+        const page = await ctx.newPage();
+        page.on('pageerror', e => { errors.push(e.message); console.log('  page error:', e.message); });
+        await page.goto(base + '/DM42EncoderDecoder.html');
+        const how = stored ? `dm42theme=${stored}, OS ${os}` : `nothing stored, OS ${os}`;
+        const got = await page.evaluate(() => {
+          const box = e => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
+          return {
+            body: getComputedStyle(document.body).backgroundColor,
+            pri: getComputedStyle(document.querySelector('button.pri')).backgroundColor,
+            bar: box(document.querySelector('header.topbar'))[1],
+            switches: [...document.querySelectorAll('.theme-switch button')].map(box),
+            about: box(document.getElementById('aboutBtn'))[1],
+          };
+        });
+        check(got.body === PAGE[theme], `colours (${how}): the body's background is the base's ${theme} --page ${PAGE[theme]} (got ${got.body})`);
+        check(got.pri === ACCENT[theme], `colours (${how}): button.pri is the base's ${theme} --accent ${ACCENT[theme]} (got ${got.pri})`);
+        check(!errors.length, `colours (${how}): no page errors`);
+        if (stored !== 'light') { await ctx.close(); continue; } // the sizes and About once
+        check(got.bar >= 44 && got.bar <= 52, `colours: header.topbar is 44 to 52 px high at 1280 × 800 (got ${got.bar})`);
+        check(got.switches.length >= 2 && got.switches.every(([w, h]) => w === 28 && h === 24),
+          `colours: each .theme-switch button is 28 × 24 (got ${JSON.stringify(got.switches)})`);
+        check(got.about >= 28 && got.about <= 32, `colours: the About button is the bar's height, about 30 px (got ${got.about})`);
+        await page.click('header.topbar #aboutBtn');
+        const opened = await page.evaluate(() => document.getElementById('about').open);
+        await page.click('#aboutClose');
+        check(opened && !(await page.evaluate(() => document.getElementById('about').open)), 'colours: the bar\'s About button opens #about and its Close closes it');
+        await ctx.close();
+      }
+    });
+
     await step('DM42n', async () => {
       const { ctx, page } = await open(browser, base);
       await showCalc(page); await waitDM42n(page);
