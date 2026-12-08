@@ -1,22 +1,26 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DM42 Program Codec</title>
 <!--{{HEADER_COMMENT}}-->
+<!-- A stored light/dark choice (dm42theme), applied before the first paint (base/src/theme.ts themeBootScript). -->
+<script>try{var t=localStorage.getItem("dm42theme");if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <style>
 /*{{FONTS}}*/
+/*{{BASESTYLE}}*/
 /*{{STYLE}}*/
+/* the title row below the SwissMicros bar (this page only: style.css is shared with calc.html) */
+.intro{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px max(3vw,14px);background:var(--case);border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body data-calc-where="page">
-<header>
-  <h1>DM42 <b>⇄</b> RAW <span class="ver">v{{VERSION}}</span></h1>
+<div class="intro">
+  <h1>DM42 <b>⇄</b> RAW</h1>
   <span class="sub">Encode and decode HP-42S / Free42 / DM42 programs. Everything runs in your browser.</span>
-  <button id="themeBtn" aria-label="Switch to light mode">☀ Light</button>
-  <button id="aboutBtn" aria-haspopup="dialog">ⓘ About &amp; Credits</button>
-</header>
+  <button id="aboutBtn" aria-haspopup="dialog">ⓘ About &amp; Credits</button><!-- site.js moves it into the bar -->
+</div>
 <dialog id="about" aria-labelledby="aboutTitle">
   <div class="ah"><h2 id="aboutTitle">About &amp; Credits <span class="ver">v{{VERSION}}</span></h2><button id="aboutClose" aria-label="Close">Close</button></div>
   <div class="ab">
@@ -134,6 +138,9 @@
     <div><b>Hide comments</b> / <b>Hide line numbers</b> only change what a pane shows; encoding always uses the full text. A pane is read-only while hiding. Copy and Save .txt take what is shown.</div>
   </div>
 </section>
+<script>
+/*{{SITE}}*/
+</script>
 <script>
 /*{{CODEC}}*/
 </script>

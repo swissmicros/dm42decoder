@@ -11,9 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true # base/: swissmicros-web-base (public)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci # esbuild, to bundle the base
       - name: DM42EncoderDecoder.html is built from src/
         run: node build.js --check
       - name: Unit tests

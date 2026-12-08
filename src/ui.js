@@ -156,17 +156,7 @@ document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click'
   setTimeout(() => b.textContent = 'Copy', 1500);
 }));
 
-// dark / light theme (dark by default, choice remembered)
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  const b = $('themeBtn'); b.textContent = t === 'dark' ? '☀ Light' : '☾ Dark';
-  b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-}
-{ let t = 'dark'; try { t = localStorage.getItem('dm42theme') === 'light' ? 'light' : 'dark'; } catch {} setTheme(t); }
-$('themeBtn').addEventListener('click', () => {
-  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  setTheme(t); try { localStorage.setItem('dm42theme', t); } catch {}
-});
+// the light / dark theme is the SwissMicros bar's switch (site.js), kept under dm42theme
 const about = $('about');
 $('aboutBtn').addEventListener('click', () => { if (about.showModal) about.showModal(); else about.setAttribute('open', ''); });
 $('aboutClose').addEventListener('click', () => about.close ? about.close() : about.removeAttribute('open'));
