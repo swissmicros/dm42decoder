@@ -10,6 +10,7 @@ try { ({ chromium } = require('playwright')); } catch {
   console.error('Playwright is not installed: npm i --no-save playwright && npx playwright install chromium'); process.exit(2);
 }
 const ROOT = path.join(__dirname, '..');
+const { version: VERSION } = require('../package.json');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.css': 'text/css' };
 const server = http.createServer((req, res) => {
@@ -46,8 +47,122 @@ async function step(name, fn) { if (process.env.ONLY && !process.env.ONLY.split(
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  // PW_CHANNEL=chrome uses the installed Chrome where Playwright's own browser cannot be downloaded
+  const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
   try {
+    await step('site', async () => {
+      // the shared header, footer and theme (swissmicros-web-base)
+      const errors = [];
+      const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: 'light' });
+      const page = await ctx.newPage();
+      page.on('pageerror', e => { errors.push(e.message); console.log('  page error:', e.message); });
+      await page.goto(base + '/DM42EncoderDecoder.html');
+      const bar = await page.evaluate(() => [...document.querySelectorAll('header.topbar')].map(h => ({
+        logo: !!h.querySelector('.site-logo'), text: h.textContent, first: h === document.body.firstElementChild })));
+      check(bar.length === 1 && bar[0].logo && bar[0].text.includes('DM42 Encoder/Decoder') && bar[0].first,
+        'site: one header.topbar, first in <body>, with the SwissMicros logo and "DM42 Encoder/Decoder"');
+      const foot = await page.evaluate(() => {
+        const f = document.querySelector('footer.site-footer'); if (!f) return null;
+        const p = f.querySelectorAll('p');
+        const last = [...document.body.children].filter(e => e.tagName !== 'SCRIPT').pop();
+        return { line1: p[0] && p[0].textContent, links: p[1] ? [...p[1].querySelectorAll('a')].map(a => a.href) : [], last: last === f };
+      });
+      const line1 = `© ${new Date().getFullYear()} Rudi Bjørn Rasmussen, SwissMicros · DM42 Encoder/Decoder · ${VERSION}`;
+      check(!!foot && foot.line1 === line1 && foot.last, `site: footer.site-footer is last and reads "${line1}" (got ${JSON.stringify(foot && foot.line1)})`);
+      check(!!foot && foot.links.join(' ') === 'https://www.swissmicros.com/ https://github.com/swissmicros/dm42decoder',
+        'site: the footer links swissmicros.com and the source on GitHub');
+      check(await page.evaluate(() => !document.querySelector('.lang-picker') && !document.getElementById('themeBtn')),
+        'site: no language picker (English only) and no old #themeBtn');
+      check(await page.evaluate(() => !!document.querySelector('.bar-controls #aboutBtn')), 'site: #aboutBtn is in the bar\'s controls');
+      check(await page.evaluate(() => !document.documentElement.hasAttribute('data-theme')),
+        'site: with no stored theme, <html> has no data-theme (the OS decides)');
+      await page.click('.theme-switch button[data-theme="dark"]');
+      check(await page.evaluate(() => document.documentElement.dataset.theme === 'dark' && localStorage.getItem('dm42theme') === 'dark'),
+        'site: the switch\'s dark button sets data-theme="dark" and stores dm42theme=dark');
+      await page.click('#aboutBtn');
+      const opened = await page.evaluate(() => document.getElementById('about').open);
+      await page.click('#aboutClose');
+      check(opened && !(await page.evaluate(() => document.getElementById('about').open)), 'site: About opens and closes');
+      check(!errors.length, 'site: no page errors');
+      await ctx.close();
+    });
+
+    await step('theme-boot', async () => {
+      // a stored theme is on <html> before the body is parsed (the boot script in <head>), against the OS's
+      for (const [stored, os] of [['light', 'dark'], ['dark', 'light']]) {
+        const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: os });
+        await ctx.addInitScript(k => {
+          try { localStorage.setItem('dm42theme', k); } catch {}
+          new MutationObserver((ms, obs) => {
+            if (document.body) { window.__themeAtBody = document.documentElement.getAttribute('data-theme'); obs.disconnect(); }
+          }).observe(document, { childList: true, subtree: true });
+        }, stored);
+        const page = await ctx.newPage();
+        await page.goto(base + '/DM42EncoderDecoder.html');
+        const at = await page.evaluate(() => window.__themeAtBody);
+        check(at === stored, `theme-boot: dm42theme=${stored} with the OS ${os} gives data-theme="${stored}" before the body (got ${at})`);
+        await ctx.close();
+      }
+    });
+
+    await step('layout-shift', async () => {
+      // the bar is in place before the page under it is painted, and nothing else moves on load (CLS under 0.01;
+      // what is left is the embedded fonts replacing the fallback, about 0.001)
+      for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+        for (let i = 0; i < 2; i++) {
+          const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: 'light', viewport });
+          const page = await ctx.newPage();
+          await page.goto(base + '/DM42EncoderDecoder.html', { waitUntil: 'load' });
+          await page.waitForTimeout(500);
+          const cls = await page.evaluate(() => new Promise(res => {
+            let sum = 0;
+            new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) sum += e.value; })
+              .observe({ type: 'layout-shift', buffered: true });
+            setTimeout(() => res(sum), 200);
+          }));
+          check(cls < 0.01, `layout-shift: ${viewport.width}×${viewport.height}, load ${i + 1}: CLS ${cls.toFixed(4)} < 0.01`);
+          await ctx.close();
+        }
+      }
+    });
+
+    await step('colours', async () => {
+      // the page's colours are the base's tokens, with a stored theme and with the OS's; the bar is the base's size
+      const PAGE = { light: 'rgb(233, 230, 223)', dark: 'rgb(20, 21, 23)' }, ACCENT = { light: 'rgb(47, 109, 181)', dark: 'rgb(106, 165, 236)' };
+      for (const [theme, os, stored] of [['light', 'dark', 'light'], ['dark', 'light', 'dark'], ['light', 'light', null], ['dark', 'dark', null]]) {
+        const errors = [];
+        const ctx = await browser.newContext({ serviceWorkers: 'block', colorScheme: os, viewport: { width: 1280, height: 800 } });
+        if (stored) await ctx.addInitScript(k => { try { localStorage.setItem('dm42theme', k); } catch {} }, stored);
+        const page = await ctx.newPage();
+        page.on('pageerror', e => { errors.push(e.message); console.log('  page error:', e.message); });
+        await page.goto(base + '/DM42EncoderDecoder.html');
+        const how = stored ? `dm42theme=${stored}, OS ${os}` : `nothing stored, OS ${os}`;
+        const got = await page.evaluate(() => {
+          const box = e => { const r = e.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; };
+          return {
+            body: getComputedStyle(document.body).backgroundColor,
+            pri: getComputedStyle(document.querySelector('button.pri')).backgroundColor,
+            bar: box(document.querySelector('header.topbar'))[1],
+            switches: [...document.querySelectorAll('.theme-switch button')].map(box),
+            about: box(document.getElementById('aboutBtn'))[1],
+          };
+        });
+        check(got.body === PAGE[theme], `colours (${how}): the body's background is the base's ${theme} --page ${PAGE[theme]} (got ${got.body})`);
+        check(got.pri === ACCENT[theme], `colours (${how}): button.pri is the base's ${theme} --accent ${ACCENT[theme]} (got ${got.pri})`);
+        check(!errors.length, `colours (${how}): no page errors`);
+        if (stored !== 'light') { await ctx.close(); continue; } // the sizes and About once
+        check(got.bar >= 44 && got.bar <= 52, `colours: header.topbar is 44 to 52 px high at 1280 × 800 (got ${got.bar})`);
+        check(got.switches.length >= 2 && got.switches.every(([w, h]) => w === 28 && h === 24),
+          `colours: each .theme-switch button is 28 × 24 (got ${JSON.stringify(got.switches)})`);
+        check(got.about >= 28 && got.about <= 32, `colours: the About button is the bar's height, about 30 px (got ${got.about})`);
+        await page.click('header.topbar #aboutBtn');
+        const opened = await page.evaluate(() => document.getElementById('about').open);
+        await page.click('#aboutClose');
+        check(opened && !(await page.evaluate(() => document.getElementById('about').open)), 'colours: the bar\'s About button opens #about and its Close closes it');
+        await ctx.close();
+      }
+    });
+
     await step('DM42n', async () => {
       const { ctx, page } = await open(browser, base);
       await showCalc(page); await waitDM42n(page);

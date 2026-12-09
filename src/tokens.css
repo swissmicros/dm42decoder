@@ -1,0 +1,16 @@
+/* DM42EncoderDecoder — the encoder page's colours on the base's tokens (base/src/base.css, swissmicros-web-base),
+   inlined into DM42EncoderDecoder.html only, after base.css. style.css keeps its own names; calc.html (Web42) keeps
+   its old colours (calc-tokens.css). Light by default, dark by the OS unless light is forced, dark when forced.
+   Copyright (C) 2026 Rudi Bjørn Rasmussen. SPDX-License-Identifier: GPL-2.0-only */
+:root{--bg:var(--page);--case:var(--panel);--ink:var(--text);--dim:var(--muted);--acc:var(--accent);--err:var(--bad);--warn:var(--amber);
+  --code:var(--chip);--btn:var(--chip);--btnb:var(--line);
+  --btnh:color-mix(in srgb,var(--chip) 90%,var(--text));--ph:color-mix(in srgb,var(--muted) 70%,var(--panel));
+  --tagon:color-mix(in srgb,var(--accent) 20%,var(--panel));
+  --pane:color-mix(in srgb,var(--panel) 50%,#fff);--ro:color-mix(in srgb,var(--panel) 50%,var(--page));
+  --acch:color-mix(in srgb,var(--accent) 85%,#000);--onacc:#fff;--shade:rgba(20,24,28,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --pane:color-mix(in srgb,var(--page) 75%,#000);--ro:color-mix(in srgb,var(--page) 60%,#000);
+  --acch:color-mix(in srgb,var(--accent) 80%,#fff);--onacc:var(--page);--shade:rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{
+  --pane:color-mix(in srgb,var(--page) 75%,#000);--ro:color-mix(in srgb,var(--page) 60%,#000);
+  --acch:color-mix(in srgb,var(--accent) 80%,#fff);--onacc:var(--page);--shade:rgba(0,0,0,.6)}

@@ -141,13 +141,15 @@ The page is built from the files in `src/`:
 | `src/fonts/` | the embedded fonts and their licences |
 
 ```
+git clone --recursive https://github.com/swissmicros/dm42decoder   # or, in a clone: git submodule update --init
+npm ci                  # esbuild, which bundles the page
 node build.js           # build DM42EncoderDecoder.html from src/ (commit the result)
 node tests/run.js       # unit tests (offline)
 node tests/online.js    # byte-for-byte test against Thomas Okken's program library (downloads ~200 files)
 node tests/browser.js   # the calculators in Chromium: DM42n, Plus42 fallback, detach, Web42 offline (needs Playwright)
 ```
 
-No dependencies are needed apart from Node.js 18 or newer.
+Node.js 18 or newer and `npm ci` (esbuild, a development dependency) are needed to build. The header, footer and theme come from the submodule `base/` ([swissmicros-web-base](https://github.com/swissmicros/swissmicros-web-base), MIT). GitHub's Download ZIP and the release source archives do not include `base/`: clone with `--recursive`, or download swissmicros-web-base at the commit `base` points to (`git ls-tree HEAD base` in a clone, or the `base @ …` link on GitHub) into `base/`.
 
 **Tests.** `tests/run.js` checks single instructions, comments, Plus42 mode and warnings, and three test programs
 written for this project (`tests/programs/`) whose byte counts were worked out by hand. `tests/online.js` downloads

@@ -3,6 +3,19 @@
 All notable changes to DM42EncoderDecoder. Version numbers follow [semantic versioning](https://semver.org/):
 a new patch number for fixes, a new minor number for new features, a new major number for changes that can break existing listings or files.
 
+## [4.10.0] - 2026-12-08
+
+### Changed
+- The SwissMicros header, footer and theme now come from [swissmicros-web-base](https://github.com/swissmicros/swissmicros-web-base)
+  (MIT). The page follows the system's light or dark setting until you pick one; a stored pick (`dm42theme`) is kept.
+  The colours are SwissMicros' (a blue accent instead of orange). The old sun/moon button is gone. The version moved
+  from the heading to the footer (it is still in About). The page no longer moves down as it loads. Web42
+  (`calc.html`) looks as before.
+
+### Developer
+- Clone with `git clone --recursive` (or `git submodule update --init`), and run `npm ci` before `node build.js`:
+  the page is bundled with esbuild, and the base is the submodule `base/`.
+
 ## [4.9.0] - 2026-12-07
 
 ### Changed

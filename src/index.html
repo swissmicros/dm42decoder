@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DM42 Program Codec</title>
 <!--{{HEADER_COMMENT}}-->
+<!-- A stored light/dark choice, applied before the first paint (build.js: base/src/theme.ts themeBootScript). -->
+<!--{{THEMEBOOT}}-->
 <style>
 /*{{FONTS}}*/
+/*{{BASESTYLE}}*/
+/*{{TOKENS}}*/
 /*{{STYLE}}*/
+/* This page only: the About button in the SwissMicros bar, the base's .btn at the bar's height */
+.topbar #aboutBtn{height:30px}
 </style>
 </head>
 <body data-calc-where="page">
-<header>
-  <h1>DM42 <b>⇄</b> RAW <span class="ver">v{{VERSION}}</span></h1>
+<div class="intro">
+  <h1>DM42 <b>⇄</b> RAW</h1>
   <span class="sub">Encode and decode HP-42S / Free42 / DM42 programs. Everything runs in your browser.</span>
-  <button id="themeBtn" aria-label="Switch to light mode">☀ Light</button>
-  <button id="aboutBtn" aria-haspopup="dialog">ⓘ About &amp; Credits</button>
-</header>
+  <button id="aboutBtn" class="btn" aria-haspopup="dialog">ⓘ About &amp; Credits</button><!-- site.js moves it into the bar -->
+</div>
+<!-- The SwissMicros bar, here (before the rest of the page is parsed and painted) so it does not push the page down;
+     site.js adds the footer once the page is parsed. -->
+<script>
+/*{{SITE}}*/
+</script>
 <dialog id="about" aria-labelledby="aboutTitle">
   <div class="ah"><h2 id="aboutTitle">About &amp; Credits <span class="ver">v{{VERSION}}</span></h2><button id="aboutClose" aria-label="Close">Close</button></div>
   <div class="ab">
@@ -56,7 +66,7 @@
     <p>Created by <b>Rudi Bjørn Rasmussen</b> (<a href="https://github.com/rudibr">rudibr</a>), written with the help of Claude (Anthropic). Source code, tests, releases and issue tracker: <a href="https://github.com/swissmicros/dm42decoder">github.com/swissmicros/dm42decoder</a>.</p>
 
     <h3>Licence</h3>
-    <p>Version {{VERSION}}. Copyright © 2026 Rudi Bjørn Rasmussen. This program is free software: you may copy, change and share it under the terms of the <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html">GNU General Public License, version 2</a>. It comes with no warranty. Parts are adapted from Free42, © 2004–2026 Thomas Okken, also under GPLv2.</p>
+    <p>Version {{VERSION}}. Copyright © 2026 Rudi Bjørn Rasmussen. This program is free software: you may copy, change and share it under the terms of the <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html">GNU General Public License, version 2</a>. It comes with no warranty. Parts are adapted from Free42, © 2004–2026 Thomas Okken, also under GPLv2. The header, footer and colours come from <a href="https://github.com/swissmicros/swissmicros-web-base">swissmicros-web-base</a> (MIT).</p>
     <p class="note">The embedded fonts Inter Tight and JetBrains Mono are © their authors and licensed under the SIL Open Font License 1.1. The page works offline and sends nothing over the network.</p>
   </div>
 </dialog>
@@ -67,7 +77,7 @@
   <button class="pri" id="dec">← Decode</button>
   <label class="chk"><input type="checkbox" id="renum" checked> Renumber listing on encode</label>
   <label class="chk" title="Plus42 listings: ↑ in strings is byte 1E, 'A*B' and `A*B` as an instruction are equations, 12_km is a unit value. Off by default."><input type="checkbox" id="p42" data-where="(at the top of the page)"> Plus42 mode</label>
-  <span id="modeTag" aria-live="polite">DM42</span>
+  <span id="modeTag" aria-live="polite">DM42 syntax</span>
   <span class="sep"></span>
   <label class="btn" title="Open a program listing (.txt) and encode it">Load .txt<input type="file" id="fileTxt" accept=".txt,.42s,.free42,.hp42s,.lst,text/plain"></label>
   <label class="btn" title="Open a program file (.raw) and decode it">Load .raw<input type="file" id="fileRaw" accept=".raw"></label>
